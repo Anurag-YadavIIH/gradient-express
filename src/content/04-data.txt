@@ -1,0 +1,163 @@
+@ joins | SQL joins and grouping
+I A join pairs up rows from two tables. GROUP BY folds many rows into one per group. WHERE filters rows before the fold, HAVING filters groups after it.
+F R\bowtie_\theta S=\sigma_\theta(R\times S)
+S A join is a product of the two tables followed by a filter $\theta$.
+S INNER keeps only matches. LEFT keeps every left row and fills the gaps with NULL.
+S Logical order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.
+S COUNT(*) counts rows. COUNT(col) skips NULLs.
+X 3 patients, one of them with no scan and the others with 2 each. INNER JOIN gives 4 rows, LEFT JOIN gives 5.
+W A filter on the right table in WHERE quietly turns a LEFT JOIN into an INNER JOIN. Put it in ON.
+T Find patients who never had a scan. How? || LEFT JOIN scans and keep rows where the scan id IS NULL, or use NOT EXISTS. Avoid NOT IN when the subquery can return NULL, because then it returns nothing.
+# Table A has 4 rows and B has 5. How many rows does a CROSS JOIN give?
+= 20 | 0.1 | 4*5
+> Every row of A pairs with every row of B: 20.
+? You want clinics with more than 100 scans. Where does the condition go?
++ HAVING COUNT(*) > 100
+- WHERE COUNT(*) > 100
+- ORDER BY COUNT(*) > 100
+- ON COUNT(*) > 100
+> WHERE runs before grouping, so the count does not exist yet.
+% Build the query: number of scans per clinic since 2026, only busy clinics.
+| SELECT clinic, COUNT(*) AS n
+| FROM scans
+| WHERE taken_on >= '2026-01-01'
+| GROUP BY clinic
+| HAVING COUNT(*) > 100
+| ORDER BY n DESC;
+> This is the written order. The database runs FROM first and SELECT near the end.
+
+@ windows | Window functions
+I GROUP BY folds rows away. A window function looks at a group of rows but keeps each row. It suits rankings, running totals and "latest per patient".
+F \mathrm{running}_i=\sum_{j\le i}x_j\quad\text{within each partition}
+S PARTITION BY sets the group. ORDER BY sets the order inside it.
+S ROW_NUMBER gives 1, 2, 3 with no ties. RANK gives 1, 1, 3. DENSE_RANK gives 1, 1, 2.
+S LAG(x) reads the previous row, so $x-\mathrm{LAG}(x)$ is the change since the last visit.
+X Scores 90, 90, 80: ROW_NUMBER 1, 2, 3. RANK 1, 1, 3. DENSE_RANK 1, 1, 2.
+W You cannot use a window function in WHERE. Compute it in a CTE, then filter.
+T How do you find each patient's latest scan? || ROW_NUMBER() OVER (PARTITION BY patient_id ORDER BY taken_on DESC) in a CTE, then keep rows numbered 1. Add a tie-breaker to the ORDER BY.
+? Values 50, 40, 40, 30 in descending order. What does RANK give?
++ 1, 2, 2, 4
+- 1, 2, 2, 3
+- 1, 2, 3, 4
+- 1, 1, 2, 3
+> RANK leaves a gap after a tie. DENSE_RANK would give 1, 2, 2, 3.
+? Which function compares a value with the previous visit?
++ LAG
+- LEAD
+- NTILE
+- COALESCE
+> LAG looks back, LEAD looks forward.
+% Order the query that returns the latest scan per patient.
+| WITH ranked AS (
+|   SELECT *, ROW_NUMBER() OVER (
+|     PARTITION BY patient_id ORDER BY taken_on DESC) AS rn
+|   FROM scans
+| )
+| SELECT * FROM ranked WHERE rn = 1;
+> Number the rows per patient, newest first, then keep number 1.
+
+@ normal | Keys and normal forms
+I Store each fact once. If a clinic's phone number sits in 500 rows, one day 499 of them will be updated.
+F X\to Y:\ \text{equal } X \text{ forces equal } Y
+S A functional dependency $X\to Y$ means $X$ decides $Y$. A key decides every column.
+S 1NF: one value per cell. 2NF: no column depends on only part of the key.
+S 3NF: non-key columns depend on the key, not on another non-key column.
+S BCNF: for every non-trivial $X\to Y$, $X$ must contain a key.
+S Closure $X^+$: start with $X$ and keep adding whatever it decides. If you reach all columns, $X$ contains a key.
+X R(A,B,C) with A→B and B→C: $A^+=\{A,B,C\}$, so A is a key. B→C breaks 3NF.
+W Normalising is for writing safely. Reports often join too much, so warehouses repeat data on purpose.
+T When would you break normal form? || For read-heavy analytics, where joins cost more than storage. Keep a normalised source of truth and build the wide table from it.
+? visits(visit_id, clinic_id, clinic_city), where clinic_id decides clinic_city. Which form does it break?
++ 3NF
+- 1NF
+- 2NF
+- None of them
+> visit_id → clinic_id → clinic_city is a transitive dependency. Move the city to a clinics table.
+? R(A, B, C, D) with A → B, B → C and C → D. What is a key?
++ A
+- B
+- C
+- D
+> A⁺ = {A, B, C, D}. The others never reach A.
+? What does a foreign key guarantee?
++ The value exists in the referenced table
+- The value is unique in its own table
+- The value can never be updated
+- The column is sorted on disk
+> It protects against orphan rows, such as a scan for a patient that does not exist.
+
+@ index | Indexes and warehouses
+I An index is a sorted shortcut, like the index of a book. A warehouse arranges data for questions: one fact table in the middle, descriptive tables around it.
+F h\approx\lceil\log_{f}N\rceil
+S A B+ tree node holds hundreds of keys, so each level divides the search by the fan-out $f$.
+S The height is about $\log_fN$. With $f=100$, one million keys need only 3 levels.
+S Every index must be updated on each write, so extra indexes slow down inserts.
+S Star schema: facts are measurements (scan count, dose), dimensions are the "by what" (date, clinic, camera).
+X 1,000,000 rows. A full scan reads them all. A B+ tree with fan-out 100 reads about 3 nodes.
+W A leading wildcard (LIKE '%ram') or a function on the column usually stops the index from being used.
+T A query got slow as the table grew. What do you check? || Read the plan with EXPLAIN. Look for a full scan, a missing or unused index, a function on the indexed column, or stale statistics. Fix the query first, then add one index that fits it.
+# Fan-out 100. How many levels does a B+ tree need for 100,000,000 keys?
+= 4 | 0.01 | Math.round(Math.log(1e8)/Math.log(100))
+> 100⁴ = 10⁸, so 4 levels.
+? An index exists on (city, age). Which filter uses it best?
++ city = 'Patna' AND age > 40
+- age > 40
+- age = 40 OR age = 50
+- UPPER(city) = 'PATNA'
+> A composite index works from its leftmost column.
+? Which column belongs in the fact table?
++ Number of scans taken
+- Name of the clinic
+- Manufacturer of the camera
+- Name of the month
+> Facts are the numbers you add up. The others describe them.
+
+@ search | Search: BFS, DFS, A*
+I All of them explore states. BFS goes level by level, DFS goes deep first. A* adds a guess of the remaining distance so that it looks in the right direction.
+F f(n)=g(n)+h(n)
+S $g(n)$ is the cost so far. $h(n)$ estimates the cost still to go.
+S If $h$ never overestimates (it is admissible), a goal popped from the queue in tree search must be cheapest: any better path would have a smaller $f$ and come out first.
+S With $h=0$, A* becomes uniform-cost search, that is Dijkstra.
+S BFS on branching factor $b$ and depth $d$ stores about $b^d$ nodes. DFS stores about $bd$.
+X Node A has $g=3$, $h=4$, so $f=7$. Node B has $g=5$, $h=1$, so $f=6$. A* expands B first.
+W BFS finds the shortest path only when every step costs the same.
+T Manhattan or Euclidean distance as the heuristic on a grid? || With four-way moves of cost 1, Manhattan is admissible and tighter, so it expands fewer nodes. With free movement, Manhattan can overestimate, so use Euclidean.
+# g(n) = 8 and h(n) = 5. What is f(n)?
+= 13 | 0.01 | 13
+> f = g + h = 13.
+? The heuristic sometimes overestimates. What do you lose?
++ The guarantee of the cheapest path
+- The guarantee that search ends
+- The ability to find any path
+- The use of a priority queue
+> It may still be fast and good, but it is no longer guaranteed optimal.
+? In minimax with alpha-beta pruning, what changes compared with plain minimax?
++ Fewer nodes are visited, same answer
+- Fewer nodes are visited, worse answer
+- More nodes are visited, better answer
+- Same nodes are visited, faster answer
+> Pruned branches could not have changed the decision.
+
+@ bayesnet | Logic and Bayesian networks
+I A Bayesian network draws which variables influence which. The drawing lets you write a huge joint probability as a product of small tables.
+F P(x_1,\dots,x_n)=\prod_i P\bigl(x_i\mid \mathrm{parents}(x_i)\bigr)
+S Chain rule: $P(a,b,c)=P(a)P(b|a)P(c|a,b)$.
+S If $c$ depends only on $b$, drop $a$: $P(c|b)$. Missing arrows mean smaller tables.
+S A yes/no variable with $k$ yes/no parents needs $2^k$ numbers.
+S To answer a query, multiply the tables and sum out the hidden variables one at a time (variable elimination).
+S In logic, $A\Rightarrow B$ is the same as $\lnot A\lor B$. It is false only when A is true and B is false.
+X Rain 0.2. Wet given rain 0.9, given no rain 0.1. $P(\text{wet})=0.2\times0.9+0.8\times0.1=0.26$.
+W Two independent causes become dependent once you observe their common effect. This is "explaining away".
+T Smoking and pollution both cause cough. A patient coughs and smokes. What happens to the probability of pollution? || It drops compared with knowing only the cough, because smoking already explains it. The causes are independent before you see the effect and dependent after.
+# P(A) = 0.3, P(B | A) = 0.5, P(B | not A) = 0.2. Find P(B).
+= 0.29 | 0.002 | 0.3*0.5+0.7*0.2
+> 0.15 + 0.14 = 0.29.
+# A yes/no node has 3 yes/no parents. How many numbers does its table need?
+= 8 | 0.01 | 2**3
+> 2³ = 8 parent combinations, one probability each.
+? "If it is a holiday, the clinic is closed." When is this statement false?
++ It is a holiday and the clinic is open
+- It is not a holiday and it is closed
+- It is not a holiday and it is open
+- It is a holiday and the clinic is closed
+> An implication fails only when the first part is true and the second is false.

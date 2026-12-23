@@ -1,0 +1,297 @@
+@ pixels | Pixels, bit depth and histograms
+I A digital image is a table of numbers. Sampling decides how many pixels you have, bit depth decides how many brightness levels each one can show.
+F \text{levels}=2^b,\qquad \text{size}=W\cdot H\cdot C\cdot b\ \text{bits}
+S 8 bits give 256 levels, 12 bits give 4,096. CT and X-ray usually store 12 to 16 bits.
+S Rounding to levels of width $\Delta$ adds an error spread evenly between $-\Delta/2$ and $\Delta/2$. Its variance is $\Delta^2/12$.
+S A histogram counts pixels per level. Divide by the total and it estimates the PDF of brightness.
+S Grey from colour: $0.299R+0.587G+0.114B$, because the eye is most sensitive to green.
+X 1,024 × 1,024 pixels, 1 channel, 16 bits: 1,048,576 × 2 bytes = 2 MB.
+W Converting a 12-bit scan to 8 bits without a window throws away detail you cannot get back.
+T Why do people often use the green channel of a fundus image? || Haemoglobin absorbs green light, so vessels and bleeding stand out. Red is often overexposed and blue is dark and noisy.
+# How many grey levels does a 10-bit image have?
+= 1024 | 0.1 | 2**10
+> 2¹⁰ = 1,024.
+# A 512 × 512 image, 3 channels, 8 bits each. How many kilobytes (1 KB = 1,024 bytes)?
+= 768 | 0.5 | 512*512*3/1024
+> 512 × 512 × 3 = 786,432 bytes = 768 KB.
+? An image has most of its histogram squeezed at the left. How does it look?
++ Dark
+- Bright
+- Blurred
+- Sharp
+> Left means low values. The histogram says nothing about sharpness.
+
+@ filters | Smoothing and sharpening
+I Smoothing replaces a pixel by an average of its neighbours, so noise cancels. A median takes the middle value instead and removes specks while keeping edges.
+F G(x,y)=\frac{1}{2\pi\sigma^2}e^{-\frac{x^2+y^2}{2\sigma^2}}
+S Averaging $n$ independent noisy values divides the noise variance by $n$, so the noise falls by $\sqrt n$.
+S A Gaussian weights near pixels more. It is separable, $G(x,y)=g(x)g(y)$, so a $k\times k$ filter costs $2k$ instead of $k^2$ per pixel.
+S Sharpening: subtract a blurred copy to get the detail, then add it back: $I+\lambda(I-G*I)$.
+S The median ignores one extreme value, however large. The mean does not.
+X Values 10, 12, 11, 255, 9: mean 59.4, median 11.
+W Every smoothing filter also blurs small lesions. Check the size of what you want to keep.
+T Which filter would you use on an ultrasound image? || Speckle is multiplicative, so a plain mean blurs edges and leaves noise. Try a median, a bilateral filter or a dedicated speckle filter, possibly after a log transform, and check that the borders survive.
+# You average 9 images with independent noise of sd 6. What is the new noise sd?
+= 2 | 0.01 | 6/3
+> 6 / √9 = 2.
+? Which filter is best against salt-and-pepper noise?
++ Median
+- Mean
+- Gaussian
+- Laplacian
+> Extreme values never reach the middle of the sorted list.
+# A 7 × 7 Gaussian done as two 1D passes. How many multiplications per pixel?
+= 14 | 0.01 | 14
+> 7 + 7 = 14 instead of 49.
+
+@ edges | Edge detection
+I An edge is where brightness changes quickly. Take the slope in x and in y. The length of that vector is the edge strength, its angle the direction.
+F |\nabla I|=\sqrt{G_x^2+G_y^2},\qquad \theta=\mathrm{atan2}(G_y,G_x)
+S The slope in x is about $(I(x+1)-I(x-1))/2$, which is the filter [-1, 0, 1] up to scale.
+S Sobel also smooths across the other direction with [1, 2, 1], so noise matters less.
+S The Laplacian adds the second derivatives: $I_{xx}+I_{yy}$. It crosses zero at an edge but amplifies noise.
+S Canny: smooth, take gradients, thin them to one pixel, then use two thresholds and keep weak edges only if they touch strong ones.
+X $G_x=30$, $G_y=40$: strength 50, angle 53 degrees.
+W The gradient points across the edge, not along it.
+T Why does Canny use two thresholds? || One threshold either breaks outlines or lets noise in. Strong pixels start an edge, weak pixels continue it only when connected. That gives long clean outlines.
+# Gx = 6, Gy = 8. What is the edge strength?
+= 10 | 0.01 | Math.hypot(6,8)
+> √(36 + 64) = 10.
+? A vertical line separates dark from bright. Which way does the gradient point?
++ Horizontally
+- Vertically
+- Diagonally
+- It is zero
+> Brightness changes from left to right.
+% Order the Canny edge detector.
+| Smooth with a Gaussian
+| Compute gradient strength and direction
+| Thin the edges with non-maximum suppression
+| Apply a high and a low threshold
+| Keep weak edges connected to strong ones
+> The last step is called hysteresis.
+
+@ fourier | Fourier transform and aliasing
+I Any image is a sum of waves. Slow waves are smooth areas, fast waves are edges and fine texture. In the frequency view, some hard problems become easy.
+F F(u,v)=\sum_{x}\sum_{y}I(x,y)\,e^{-2\pi i\left(\frac{ux}{M}+\frac{vy}{N}\right)}
+S Each $F(u,v)$ says how strongly one wave is present and how far it is shifted.
+S Convolution theorem: $I*h\leftrightarrow F\cdot H$. Filtering becomes multiplication.
+S For large kernels the FFT costs $O(N\log N)$ instead of $O(Nk^2)$ for an image of $N$ pixels.
+S Nyquist: to capture a wave of frequency $f$ you need more than $2f$ samples. Below that it shows up as a false, slower wave.
+S A regular stripe pattern is a pair of bright dots. Erase the dots, transform back, and the stripes are gone.
+X Detail of 5 line pairs per mm needs more than 10 pixels per mm.
+W Smooth before you shrink an image. Otherwise fine texture turns into false patterns.
+T Where does the Fourier transform appear in medical imaging? || MRI records k-space, which is the Fourier transform of the image. Spectral OCT gets depth from a Fourier transform of the spectrum. CT reconstruction uses the Fourier slice theorem.
+? What does a low-pass filter do to an image?
++ It blurs it
+- It sharpens its edges
+- It inverts its brightness
+- It rotates it
+> Edges live in the high frequencies.
+# The finest detail is 8 line pairs per mm. How many pixels per mm must you exceed?
+= 16 | 0.01 | 16
+> Nyquist: 2 × 8 = 16.
+? What sits at the centre of a shifted Fourier spectrum?
++ The average brightness of the image
+- The sharpest edge in the image
+- The noise of the camera
+- The top left pixel
+> Frequency zero is the sum of all pixels.
+
+@ contrast | CLAHE, Otsu and morphology
+I Three workhorses that need no training. CLAHE spreads the contrast in each small region. Otsu finds a threshold on its own. Morphology cleans up the mask.
+F \sigma_B^2(t)=w_0(t)\,w_1(t)\,\bigl[\mu_0(t)-\mu_1(t)\bigr]^2
+S Equalisation maps each level through the CDF: $s=(L-1)\,F(r)$. The result has a roughly flat histogram.
+S CLAHE does this per tile and clips tall histogram peaks first, so noise in flat areas is not blown up.
+S Otsu tries every threshold $t$. The total variance is fixed: $\sigma^2=\sigma_W^2+\sigma_B^2$. So the largest between-class variance also gives the tightest classes.
+S Erosion shrinks, dilation grows. Opening (erode, then dilate) removes specks. Closing (dilate, then erode) fills small holes.
+X Two groups of equal size with means 50 and 150: between-class variance = 0.5 × 0.5 × 100² = 2,500.
+W Otsu expects two clear peaks. With uneven light or a tiny object it fails.
+T How would you segment the optic disc without deep learning? || Take the red channel or brightness, apply CLAHE, close the image to remove vessels, threshold, keep the largest round region and fit an ellipse. It fails with bright lesions or poor light, so compare with labels.
+? White specks are scattered over your mask. What removes them?
++ Opening
+- Closing
+- Dilation
+- Equalisation
+> Erosion deletes the specks, dilation restores the size of the rest.
+# Class weights 0.4 and 0.6, means 100 and 150. What is the between-class variance?
+= 600 | 0.5 | 0.4*0.6*2500
+> 0.4 × 0.6 × 50² = 600.
+? What does the clip limit in CLAHE prevent?
++ Noise being amplified in flat areas
+- The image becoming too small
+- The use of more than one tile
+- Edges being detected twice
+> A flat area has one tall peak, which would otherwise be stretched hard.
+
+@ geometry | Transforms and registration
+I Registration moves one image so that it lines up with another. You need a type of movement, a way to read values between pixels and a score that says how good the match is.
+F \begin{bmatrix}x'\\y'\\1\end{bmatrix}=\begin{bmatrix}a&b&t_x\\c&d&t_y\\0&0&1\end{bmatrix}\begin{bmatrix}x\\y\\1\end{bmatrix}
+S The extra 1 (homogeneous coordinates) lets a matrix also shift. Transforms are then chained by multiplying.
+S Rigid in 2D: 3 parameters (angle and two shifts). Affine: 6. Homography: 8.
+S Go backwards: for each output pixel ask where it came from, so there are no holes.
+S Bilinear value: weight the four neighbours by closeness, $(1-a)(1-b)I_{00}+a(1-b)I_{10}+(1-a)b\,I_{01}+ab\,I_{11}$.
+S Same kind of image: compare intensities. CT with MRI: use mutual information, $MI=H(A)+H(B)-H(A,B)$.
+X Neighbours 10 and 20, point 30% of the way across: 0.7 × 10 + 0.3 × 20 = 13.
+W Use nearest neighbour for label masks. Blending labels 1 and 3 would invent a 2.
+T Why mutual information for CT and MRI? || Bone is bright in CT and dark in MRI, so intensities do not match. Mutual information only asks whether one image predicts the other, whatever the mapping.
+# Halfway between pixels with values 40 and 60. What is the linear interpolation?
+= 50 | 0.01 | 50
+> 0.5 × 40 + 0.5 × 60 = 50.
+? Which interpolation is right for a segmentation mask?
++ Nearest neighbour
+- Bilinear
+- Bicubic
+- Lanczos
+> Class numbers are names. Averages of them mean nothing.
+# How many parameters does a 2D affine transform have?
+= 6 | 0.01 | 6
+> Four for the matrix part and two for the shift.
+
+@ camera | Camera and optics
+I A camera turns directions into pixels. Focal length sets how large things appear, aperture sets how much light comes in and how sharp it can be.
+F s\begin{bmatrix}u\\v\\1\end{bmatrix}=\underbrace{\begin{bmatrix}f_x&0&c_x\\0&f_y&c_y\\0&0&1\end{bmatrix}}_{K}[R\,|\,t]\begin{bmatrix}X\\Y\\Z\\1\end{bmatrix}
+S Similar triangles: a point at height $X$ and distance $Z$ lands at $x=fX/Z$. Twice as far means half as large.
+S $K$ holds the camera's own numbers. $[R|t]$ says where the camera stands.
+S Thin lens: $\dfrac1f=\dfrac1{d_o}+\dfrac1{d_i}$.
+S Even a perfect lens blurs a point to a radius of about $1.22\,\lambda N$, where $N$ is the f-number.
+S Calibration photographs a known pattern and solves for $K$, plus the lens distortion.
+X f = 800 pixels, X = 0.5 m, Z = 4 m: x = 800 × 0.5 / 4 = 100 pixels from the centre.
+W Resizing or cropping an image changes K as well.
+T Why do measurements from two fundus cameras differ? || Field of view, magnification, sensor size and distortion differ, and the eye's own optics (axial length) add to it. Convert to angles or millimetres with a calibration before comparing.
+# f = 1000 px, X = 0.2 m, Z = 2 m. How many pixels from the centre?
+= 100 | 0.1 | 1000*0.2/2
+> 1000 × 0.2 / 2 = 100.
+? An object moves twice as far away. What happens to its size in the image?
++ It halves
+- It doubles
+- It becomes a quarter
+- It does not change
+> Size goes as 1/Z. The area becomes a quarter.
+# Lens f = 50 mm, object at 100 mm. At what distance (mm) is the image formed?
+= 100 | 0.1 | 1/(1/50-1/100)
+> 1/50 - 1/100 = 1/100, so 100 mm.
+
+@ oct | Fundus photography and OCT
+I A fundus camera takes a photo of the retina from the front. OCT measures echoes of light and shows the layers in cross-section, a few thousandths of a millimetre apart.
+F \delta z=\frac{2\ln2}{\pi}\,\frac{\lambda_0^2}{\Delta\lambda}
+S Light echoes are too fast to time, so OCT lets the returning beam interfere with a reference beam.
+S Interference only appears when the two paths match within the coherence length.
+S A broad spectrum has a short coherence length, so a larger bandwidth $\Delta\lambda$ gives finer depth resolution.
+S Spectral OCT records the whole spectrum. A reflector at depth $z$ makes a ripple in it, and a Fourier transform turns ripples into depths.
+S One depth line is an A-scan. Many side by side make a B-scan. Many B-scans make a volume.
+X λ₀ = 840 nm, Δλ = 50 nm: δz = 0.441 × 840² / 50 = 6.2 µm in air, less in tissue.
+W Depth resolution depends on the light source, sideways resolution on the optics. They are independent.
+T Fluid in the macula: fundus photo or OCT? || OCT. It shows fluid between and under the layers and lets you measure thickness and volume. The photo shows colour signs such as bleeding and exudates. They complement each other.
+? How can OCT get finer depth resolution?
++ Use light with a broader spectrum
+- Use a larger lens at the eye
+- Take a longer exposure
+- Use a brighter lamp
+> Depth resolution follows λ₀²/Δλ.
+? What is a B-scan?
++ A cross-section made of many A-scans
+- A single line of depth values
+- A photo of the retina from the front
+- A full three-dimensional volume
+> A is a line, B is a slice, C is a volume.
+# λ₀ = 1000 nm, Δλ = 100 nm. Depth resolution in air, in µm (use 0.441)?
+= 4.41 | 0.05 | 0.441*1000*1000/100/1000
+> 0.441 × 1000² / 100 = 4,410 nm = 4.41 µm.
+
+@ ct | X-ray and CT
+I X-rays fade as they pass through tissue. One picture is a shadow. CT takes shadows from many angles and computes the slice that explains them all.
+F I=I_0e^{-\mu x},\qquad HU=1000\cdot\frac{\mu-\mu_{water}}{\mu_{water}-\mu_{air}}
+S Each thin layer removes a fixed share of the beam: $dI=-\mu I\,dx$. Solve it and you get the exponential.
+S Take the log: $-\ln(I/I_0)=\int\mu\,dx$. The detector measures a sum along the line.
+S All those sums from all angles form the Radon transform (the sinogram).
+S Smearing them back gives a blurred image. Applying a ramp filter first corrects this: filtered back-projection.
+S Hounsfield scale: air -1000, water 0, fat about -100, soft tissue about 40, dense bone 1000 and more.
+S A window shows only $[L-W/2,\ L+W/2]$, since a screen cannot show 4,000 levels usefully.
+X Brain window L = 40, W = 80 shows 0 to 80 HU. Everything below is black, everything above white.
+W Stored DICOM values are not HU yet. Apply slope and intercept first.
+T Why does a model trained on 8-bit PNG slices fail on DICOM input? || The PNGs had a fixed window baked in. DICOM needs rescaling to HU, then the same window and scaling. Check spacing and orientation too.
+# Stored value 1100, slope 1, intercept -1024. What is the HU?
+= 76 | 0.1 | 1100-1024
+> 1100 × 1 - 1024 = 76 HU.
+# Window level 50, width 400. What is the highest HU that is not pure white?
+= 250 | 0.1 | 50+200
+> 50 + 400/2 = 250.
+# The beam falls to half in every 2 cm. What share is left after 6 cm?
+= 0.125 | 0.001 | 0.5**3
+> Three halvings: 1/8 = 0.125.
+
+@ mri | MRI and ultrasound
+I MRI listens to hydrogen nuclei after a radio pulse, with no X-rays. Ultrasound sends clicks of sound and times the echoes.
+F \omega=\gamma B_0,\qquad d=\frac{c\,t}{2}
+S Nuclei precess at a rate set by the field: 42.58 MHz per tesla for hydrogen.
+S After the pulse, magnetisation returns along the field as $1-e^{-t/T_1}$ and the signal fades as $e^{-t/T_2}$.
+S T1-weighted: fat is bright, fluid dark. T2-weighted: fluid is bright.
+S Gradients make frequency and phase depend on position, so the scanner fills k-space. An inverse Fourier transform gives the image.
+S Ultrasound: the echo travels there and back, so divide by 2. In tissue $c\approx1540$ m/s.
+X An echo returns after 65 µs: d = 1540 × 65×10⁻⁶ / 2 = 0.050 m = 5 cm.
+W Higher ultrasound frequency gives finer detail but reaches less deep.
+T Behind a gallstone the ultrasound image is black. Why? || The stone reflects or absorbs nearly all the sound, so nothing returns from behind it: acoustic shadowing. Behind a cyst the image is brighter, because fluid weakens the beam less.
+? Water is bright on which kind of MRI?
++ T2-weighted
+- T1-weighted
+- Both of them
+- Neither of them
+> A useful memory aid: T2 has two, as in H2O.
+# An echo returns after 100 µs at 1540 m/s. How deep is the reflector, in cm?
+= 7.7 | 0.05 | 1540*100e-6/2*100
+> 1540 × 0.0001 / 2 = 0.077 m = 7.7 cm.
+? Hydrogen precesses at 42.58 MHz per tesla. Roughly how fast at 3 T?
++ 128 MHz
+- 64 MHz
+- 43 MHz
+- 300 MHz
+> 42.58 × 3 = 127.7 MHz.
+
+@ quality | Image quality
+I A good image separates what you need to see from noise. Different numbers measure different sides of that: noise, contrast, sharpness and similarity.
+F SNR=\frac{\mu}{\sigma},\quad CNR=\frac{|\mu_1-\mu_2|}{\sigma},\quad PSNR=10\log_{10}\frac{MAX^2}{MSE}
+S Light arrives as single photons, so counts follow a Poisson distribution: variance = mean.
+S With $N$ photons, SNR $=N/\sqrt N=\sqrt N$. Four times the light doubles the SNR.
+S PSNR compares with a reference. Halving the error size cuts MSE to a quarter and adds about 6 dB.
+S SSIM compares local mean, contrast and structure, which is closer to what people see.
+S The MTF tells how much contrast survives at each level of detail. It is the size of the Fourier transform of the blur.
+X MAX = 255, MSE = 65: PSNR = 10 × log₁₀(65025/65) = 30 dB.
+W A high PSNR does not mean a useful image. A slight blur scores well and can hide a small lesion.
+T How would you reject poor scans automatically? || Define "gradable" with clinicians first. Combine sharpness, illumination, field of view and visibility of vessels, or train a classifier. Track rejection rates by camera and by patient group, so you do not exclude some people systematically.
+# Mean signal 200, noise sd 10. What is the SNR?
+= 20 | 0.01 | 200/10
+> 200 / 10 = 20.
+# A pixel collects 400 photons on average. What is its SNR?
+= 20 | 0.01 | Math.sqrt(400)
+> √400 = 20.
+? You collect 4 times as many photons. What happens to the SNR?
++ It doubles
+- It becomes 4 times as large
+- It stays the same
+- It halves
+> SNR grows with the square root of the count.
+
+@ dicom | DICOM and 3D volumes
+I A DICOM file is an image plus its story: patient, machine, spacing and orientation. For 3D work the spacing matters as much as the pixels.
+F \begin{bmatrix}x\\y\\z\\1\end{bmatrix}_{mm}=A_{4\times4}\begin{bmatrix}i\\j\\k\\1\end{bmatrix}_{voxel}
+S A voxel is rarely a cube. In-plane spacing might be 0.7 mm and slices 5 mm apart.
+S One voxel holds $s_x\,s_y\,s_z$ mm³. Lesion volume = number of voxels × that.
+S Put slices in order by ImagePositionPatient along the slice normal, not by file name.
+S Resampling to equal spacing: new size = old size × old spacing / new spacing.
+S The affine matrix $A$ combines spacing, orientation and origin.
+X 2,000 voxels of 0.5 × 0.5 × 2 mm: 2,000 × 0.5 = 1,000 mm³ = 1 mL.
+W Removing the name tag is not enough. Private tags, dates, burned-in text and faces in head scans can identify a person.
+T You receive DICOM files from three hospitals. What do you check first? || De-identification, then modality and series, slice order and gaps, spacing, rescale slope and intercept, photometric interpretation and orientation. Log what was excluded and why.
+# 500 voxels, each 1 × 1 × 3 mm. What is the volume in mm³?
+= 1500 | 0.5 | 1500
+> 500 × 3 = 1,500 mm³ = 1.5 mL.
+# 40 slices, 5 mm apart, resampled to 1 mm. How many slices, by the formula?
+= 200 | 0.5 | 40*5/1
+> 40 × 5 / 1 = 200.
+? What is the safest way to order CT slices?
++ By their position in the patient
+- By file name
+- By file creation time
+- By average brightness
+> File names and times are often shuffled by export tools.

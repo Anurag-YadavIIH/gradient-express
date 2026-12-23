@@ -1,0 +1,247 @@
+@ rv | Random variables
+I A random variable turns the outcome of a random process into a number. Discrete ones take separate values and have a PMF. Continuous ones take any value in a range and have a PDF. The CDF gives P(X ≤ x) for both.
+F F(x) = P(X \le x) = \int_{-\infty}^{x} f(t)\,dt
+S All probabilities add to 1: $\sum p(x)=1$ for discrete, $\int f(x)\,dx=1$ for continuous.
+S Probability over a range is an area: $P(a<X\le b)=F(b)-F(a)$.
+S Shrink that range to one point and the area becomes 0, so $P(X=x)=0$ for a continuous X.
+S Differentiate the area and the density comes back: $f(x)=F'(x)$.
+X Let $f(x)=2x$ between 0 and 1. Then $F(x)=x^2$, so $P(X\le 0.5)=0.25$.
+W A density can be larger than 1. Only the area under it must equal 1.
+T What is the difference between a PMF, a PDF and a CDF? || PMF gives probability at a point. PDF gives density, and area gives probability. CDF adds up everything to the left and always runs from 0 to 1.
+? X is continuous. What is P(X = 3)?
++ 0, because a single point has no area
+- f(3), the height of the density at 3
+- F(3), the area to the left of 3
+- It cannot be known without the mean
+> Probability is area under the density. One point has zero width, so zero area.
+# X has density f(x) = 2x on [0, 1]. Find P(X ≤ 0.6).
+= 0.36 | 0.005 | 0.6**2
+> Integrate 2x from 0 to 0.6 to get 0.6² = 0.36.
+? Which of these can never be true of a valid CDF?
++ It falls from 0.7 to 0.5 as x grows
+- It stays flat over some range of x
+- It jumps upward at a single point
+- It equals 0.5 at a negative value of x
+> A CDF only adds probability as x grows, so it can never go down. Flat parts and jumps are both allowed.
+
+@ expect | Mean, variance, correlation
+I The mean is the long-run average. Variance is the average squared distance from it. Covariance says whether two variables move together, and correlation rescales it to between -1 and 1.
+F \mathrm{Var}(X)=E[(X-\mu)^2]=E[X^2]-(E[X])^2
+S Start with $E[(X-\mu)^2]=E[X^2-2\mu X+\mu^2]$.
+S Expectation is linear, so this is $E[X^2]-2\mu E[X]+\mu^2$.
+S Since $E[X]=\mu$, it becomes $E[X^2]-2\mu^2+\mu^2=E[X^2]-\mu^2$.
+S Scaling and shifting: $E[aX+b]=a\mu+b$ and $\mathrm{Var}(aX+b)=a^2\,\mathrm{Var}(X)$. The shift does not change the spread.
+S Correlation: $\rho=\dfrac{\mathrm{Cov}(X,Y)}{\sigma_X\sigma_Y}$.
+X A fair coin scored 0 or 1 has $E[X]=0.5$ and $E[X^2]=0.5$, so the variance is $0.5-0.25=0.25$.
+W Zero correlation does not mean independent. Y = X² can have zero correlation with X and still depend on it fully.
+T Two features have correlation 0. Can one still predict the other? || Yes. Correlation only measures straight-line relationships. Y = X² on a symmetric range is the standard example. Mutual information or a plot would reveal it.
+# Var(X) = 4. What is Var(3X + 5)?
+= 36 | 0.01 | 3**2*4
+> The shift of 5 changes nothing. The factor 3 is squared: 9 × 4 = 36.
+? E[X] = 2 and E[X²] = 13. What is Var(X)?
++ 9
+- 11
+- 15
+- 3
+> Var = E[X²] - (E[X])² = 13 - 4 = 9. The standard deviation is 3.
+# Cov(X, Y) = 6, sd(X) = 2, sd(Y) = 5. Find the correlation.
+= 0.6 | 0.005 | 6/(2*5)
+> Correlation = 6 / (2 × 5) = 0.6.
+? You multiply every value of X by 10. What happens to its correlation with Y?
++ It stays the same
+- It becomes 10 times larger
+- It becomes 100 times larger
+- It becomes 10 times smaller
+> The covariance and sd(X) both grow 10 times, so the factor cancels.
+
+@ dists | Common distributions
+I Match the story to the distribution. One yes/no trial is Bernoulli. Successes in n trials is binomial. Counts of rare events in a fixed time is Poisson. Waiting time between them is exponential. Sums of many small effects lead to the normal.
+F P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}
+S One Bernoulli trial has mean $p$ and $E[X^2]=p$, so its variance is $p-p^2=p(1-p)$.
+S A binomial is a sum of $n$ independent Bernoulli trials, so its mean is $np$ and its variance is $np(1-p)$.
+S Let $n$ grow and $p$ shrink with $np=\lambda$ fixed. The binomial becomes Poisson: $P(X=k)=\dfrac{\lambda^k e^{-\lambda}}{k!}$.
+S For the Poisson, mean and variance are both $\lambda$.
+X A clinic sees 2 emergencies a day on average. $P(0\text{ today})=e^{-2}\approx 0.135$.
+W If the variance of your counts is far above the mean, a Poisson model is a poor fit.
+T Which distribution would you use for the number of scans arriving per hour, and how would you check? || Poisson if arrivals are independent at a steady rate. Compare mean and variance of the counts. If variance is much larger, use a negative binomial or model the rate by hour.
+? Scans fail independently with probability 0.02. How many of 50 scans fail?
++ Binomial with n = 50, p = 0.02
+- Exponential with rate 0.02
+- Uniform between 0 and 50
+- Bernoulli with p = 0.02
+> A fixed number of independent yes/no trials gives a binomial count.
+# Binomial with n = 100 and p = 0.2. What is the variance?
+= 16 | 0.01 | 100*0.2*0.8
+> np(1-p) = 100 × 0.2 × 0.8 = 16.
+# Calls arrive as a Poisson process, 3 per hour on average. Find P(no calls in an hour), to 3 decimals.
+= 0.0498 | 0.001 | Math.exp(-3)
+> P(0) = e⁻³ ≈ 0.050.
+? Which pair is equal for a Poisson distribution?
++ Mean and variance
+- Mean and standard deviation
+- Median and variance
+- Mode and standard deviation
+> Both equal λ. That makes a quick check of whether a Poisson model fits.
+
+@ bayes | Bayes theorem
+I Bayes theorem flips a condition. A test tells you P(positive | disease). A patient wants P(disease | positive). The missing piece is how common the disease is.
+F P(D\mid +)=\frac{P(+\mid D)\,P(D)}{P(+\mid D)\,P(D)+P(+\mid \bar D)\,P(\bar D)}
+S The product rule gives the joint probability in two ways: $P(D,+)=P(+|D)P(D)=P(D|+)P(+)$.
+S Divide by $P(+)$ to get $P(D|+)=P(+|D)P(D)/P(+)$.
+S Split $P(+)$ into sick and healthy people: $P(+|D)P(D)+P(+|\bar D)P(\bar D)$.
+S Here $P(+|D)$ is sensitivity and $P(+|\bar D)$ is 1 - specificity.
+X Prevalence 1%, sensitivity 90%, specificity 90%. Of 1,000 people, 9 sick and 99 healthy test positive. So $P(D|+)=9/108\approx 8.3\%$.
+W A test with 90% sensitivity does not mean a positive result is 90% certain. Low prevalence can make most positives false.
+T Your model has 95% sensitivity and specificity. A clinic says most of its alerts are wrong. How? || Low prevalence. With few true cases, false alarms from the many healthy people outnumber true alarms. Show the counts per 1,000 patients, then raise the threshold or screen a higher-risk group.
+# Prevalence 10%, sensitivity 80%, specificity 90%. Find P(disease | positive), to 2 decimals.
+= 0.47 | 0.01 | 0.8*0.1/(0.8*0.1+0.1*0.9)
+> 0.08 / (0.08 + 0.09) = 0.08 / 0.17 ≈ 0.47.
+? The same test moves from a specialist clinic to general screening. Prevalence drops. What falls?
++ Positive predictive value
+- Sensitivity
+- Specificity
+- Negative predictive value
+> Fewer true cases means a larger share of positives are false. Negative predictive value goes up.
+? In Bayes theorem, what is the "prior"?
++ The probability before seeing the evidence
+- The probability after seeing the evidence
+- The chance of the evidence given the cause
+- The total chance of seeing the evidence
+> Prior times likelihood, divided by the evidence, gives the posterior.
+
+@ clt | CLT and confidence intervals
+I Average many independent values and the average itself behaves like a normal variable, even when the raw data does not. That lets you put a range around any estimate.
+F \bar X \approx N\!\left(\mu,\frac{\sigma^2}{n}\right)\quad\Rightarrow\quad \bar x \pm 1.96\,\frac{\sigma}{\sqrt n}
+S $\mathrm{Var}(\sum X_i)=n\sigma^2$ for independent values.
+S Dividing by $n$ divides the variance by $n^2$, so $\mathrm{Var}(\bar X)=\sigma^2/n$.
+S The standard error is the square root: $\sigma/\sqrt n$.
+S For a normal curve, 95% of the area lies within 1.96 standard errors of the centre.
+X Accuracy 0.80 on 400 images: $SE=\sqrt{0.8\times0.2/400}=0.02$. The 95% interval is 0.761 to 0.839.
+W A 95% interval does not mean a 95% chance that this one range holds the truth. It means the method captures the truth in 95% of repeats.
+T Your model scores 91% and a rival 90%, both on 200 images. Is yours better? || The standard error is about 2 points, so the intervals overlap a lot. Use a paired test on the same images, such as McNemar, or collect more data.
+# sd = 12, n = 36. What is the standard error of the mean?
+= 2 | 0.01 | 12/Math.sqrt(36)
+> 12 / √36 = 12 / 6 = 2.
+? You want to halve the width of a confidence interval. How much data do you need?
++ 4 times as much
+- 2 times as much
+- 8 times as much
+- 1.4 times as much
+> Width falls with the square root of n, so halving it takes 4 times the data.
+? The raw data is strongly skewed. What does the CLT say about it?
++ The sample mean is close to normal for large n
+- The raw data becomes normal for large n
+- The median is always equal to the mean
+- The variance shrinks to exactly zero
+> The theorem is about averages. The raw data keeps its shape however much you collect.
+
+@ hypo | Hypothesis tests
+I Assume nothing is going on (the null). Ask how surprising your data would be if that were true. That surprise is the p-value.
+F t=\frac{\bar x-\mu_0}{s/\sqrt n},\qquad df=n-1
+S The top line is the distance between what you saw and what the null predicts.
+S The bottom line is how much that distance wobbles by chance, the standard error.
+S So $t$ counts distance in standard errors. Large $|t|$ means the null explains the data badly.
+S We use $s$ instead of the unknown $\sigma$, which adds uncertainty. The t curve has fatter tails to pay for it.
+X $\bar x=52$, $\mu_0=50$, $s=6$, $n=36$: $t=2/(6/6)=2.0$, with 35 degrees of freedom.
+W The p-value is not the probability that the null is true. It is the probability of data this extreme if the null is true.
+T Explain a p-value of 0.03 to a doctor. || If the treatment did nothing, we would see a difference this large or larger about 3 times in 100. It does not give the size of the effect or the chance that the treatment works. Show the effect and its interval too.
+# Sample mean 105, null mean 100, s = 10, n = 25. Find t.
+= 2.5 | 0.01 | (105-100)/(10/5)
+> Standard error = 10/5 = 2. t = 5/2 = 2.5.
+? You reject the null, but the null was true. What is this called?
++ Type I error
+- Type II error
+- Low power
+- Selection bias
+> Type I is a false alarm. Type II is a miss. Power is 1 minus the type II rate.
+? You test 20 useless features at the 0.05 level. How many look significant on average?
++ 1
+- 0
+- 5
+- 10
+> 20 × 0.05 = 1 false positive. This is why multiple testing needs a correction such as Bonferroni.
+? Which test compares counts in categories, such as grade by camera type?
++ Chi-square test
+- Paired t-test
+- One-sample z-test
+- Pearson correlation
+> Chi-square compares observed counts with the counts expected under independence.
+
+@ nonparam | Tests without a normal curve
+I Parametric tests assume a shape, often normal. Non-parametric tests use ranks instead, so outliers and skew matter less. The price is a little power when the normal assumption was fine.
+F U = R_1-\frac{n_1(n_1+1)}{2}
+S Pool both groups, sort them, and replace values by ranks.
+S $R_1$ is the sum of ranks in group 1. Its smallest possible value is $1+2+\dots+n_1=n_1(n_1+1)/2$.
+S Subtract that minimum. What is left, $U$, counts the pairs in which group 1 beats group 2.
+S $U/(n_1n_2)$ is the chance that a random member of group 1 is larger. That is exactly the AUC.
+X Group 1 has ranks 3, 4, 5 and $n_1=3$. $R_1=12$, so $U=12-6=6$. With $n_2=2$, all 6 pairs are wins and AUC = 1.
+W Non-parametric does not mean assumption free. The observations must still be independent.
+T Dice scores of two models on the same 30 scans. Which test? || Scores are paired and usually skewed near 1, so use the Wilcoxon signed-rank test on the differences. Report the median difference with a bootstrap interval.
+? Two separate groups, small samples, strong outliers. Which test fits best?
++ Mann-Whitney U
+- Paired t-test
+- Wilcoxon signed-rank
+- One-way chi-square
+> Independent groups with outliers suit a rank test. Signed-rank is for paired data.
+# Group 1 (n = 4) has rank sum 22. Find U for group 1.
+= 12 | 0.01 | 22-4*5/2
+> U = 22 - (4 × 5)/2 = 22 - 10 = 12.
+? Why are rank tests robust to outliers?
++ An extreme value still gets just the next rank
+- Outliers are removed before ranking
+- Ranks force the data to be normal
+- They use the mean in place of the median
+> 1,000 and 1,000,000 both become simply "the largest".
+
+@ mle | Maximum likelihood and MAP
+I Maximum likelihood picks the parameter that makes your data most probable. MAP does the same but adds a prior belief. Many loss functions are likelihoods in disguise.
+F \hat p=\arg\max_p\;\bigl[k\ln p+(n-k)\ln(1-p)\bigr]=\frac{k}{n}
+S For $k$ heads in $n$ flips the likelihood is $p^k(1-p)^{n-k}$.
+S Take logs so the product becomes a sum: $\ell(p)=k\ln p+(n-k)\ln(1-p)$.
+S Set the slope to zero: $\dfrac{k}{p}-\dfrac{n-k}{1-p}=0$.
+S Solve: $k(1-p)=(n-k)p$, so $\hat p=k/n$.
+S MAP adds $\ln P(p)$ before maximising. A normal prior on weights gives L2 regularisation.
+X 7 heads in 10 flips gives $\hat p=0.7$. With a Beta(2,2) prior the MAP estimate is $(7+1)/(10+2)=0.667$.
+W With little data the maximum likelihood estimate can be extreme. 3 heads in 3 flips gives p = 1.
+T Why is squared error the usual loss for regression? || If errors are normal with constant variance, maximising the likelihood is the same as minimising squared error. With heavy-tailed errors, absolute error matches a Laplace model instead.
+# 18 of 60 patients respond. What is the maximum likelihood estimate of the response rate?
+= 0.3 | 0.001 | 18/60
+> k / n = 18 / 60 = 0.3.
+? Why do we maximise the log-likelihood instead of the likelihood?
++ The log keeps the same maximum and turns products into sums
+- The log moves the maximum to a better place
+- The log makes every likelihood a normal curve
+- The log removes the need for any data
+> The log always increases, so the best parameter does not move. Sums are easier to differentiate and do not underflow.
+? A Gaussian prior on the weights turns MLE into what?
++ L2 (ridge) regularisation
+- L1 (lasso) regularisation
+- Dropout
+- Early stopping
+> The log of a Gaussian prior is a negative squared penalty. A Laplace prior gives L1.
+
+@ markov | Stochastic processes
+I A stochastic process is a random variable that evolves over time. In a Markov chain the next state depends only on the present state, not on the path that led there.
+F \pi=\pi P,\qquad \sum_i \pi_i=1
+S $P_{ij}$ is the chance of moving from state $i$ to state $j$, so every row adds to 1.
+S After one step the distribution is $\pi_1=\pi_0P$, and after $n$ steps it is $\pi_0P^n$.
+S If this settles, the distribution stops changing: $\pi=\pi P$. This is the steady state.
+S So $\pi$ is a left eigenvector of $P$ with eigenvalue 1.
+X Healthy stays healthy with 0.9, sick recovers with 0.5. Balance the flow: $0.1\pi_H=0.5\pi_S$, so $\pi_H=5/6$ and $\pi_S=1/6$.
+W A steady state needs a chain that can reach every state and does not cycle forever.
+T What is the Markov property, and when does it fail? || The future depends on the present only. It fails when history matters, such as disease that depends on years of exposure. You can often repair it by adding the history to the state.
+? In a transition matrix, what must be true?
++ Every row adds to 1
+- Every column adds to 1
+- The diagonal adds to 1
+- All entries are equal
+> From any state you must go somewhere, so the chances in its row add to 1.
+# State A moves to B with 0.2. State B moves to A with 0.3. Find the long-run share of time in A.
+= 0.6 | 0.005 | 0.3/(0.2+0.3)
+> Balance: 0.2 πA = 0.3 πB. With πA + πB = 1, πA = 0.3/0.5 = 0.6.
+? Which of these is a stochastic process?
++ A patient's heart rate over time
+- The height of one person today
+- The constant speed of light
+- The number of pages in a book
+> A stochastic process is a collection of random variables indexed by time.

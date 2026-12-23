@@ -1,0 +1,307 @@
+@ biasvar | Bias, variance and overfitting
+I A model can fail in two ways. Too simple, and it misses the pattern (bias). Too flexible, and it memorises noise (variance). You want the point where the sum is smallest.
+F E\bigl[(y-\hat f)^2\bigr]=\bigl(E[\hat f]-f\bigr)^2+\mathrm{Var}(\hat f)+\sigma^2
+S Write $y=f+\epsilon$, where the noise has mean 0 and variance $\sigma^2$.
+S The noise is independent of $\hat f$, so it separates: $E[(y-\hat f)^2]=E[(f-\hat f)^2]+\sigma^2$.
+S Add and subtract $E[\hat f]$ inside the square. The cross term averages to 0.
+S What remains is bias² + variance + noise. No model can remove the noise.
+X Training error 2%, validation error 15%: the gap points to variance. Both at 15%: it points to bias.
+W Adding data reduces variance, not bias. A straight line will never fit a curve, however many points you add.
+T Training accuracy is 99% and validation is 82%. What do you do? || That is overfitting. First rule out leakage or a shifted validation set. Then add data or augmentation, regularise, stop early or use a smaller model. Track the gap.
+? Training error is high and validation error is about the same. What is the main problem?
++ High bias
+- High variance
+- Data leakage
+- Label noise in validation only
+> The model cannot even fit the training data. Give it more capacity or better features.
+# Bias = 2, variance = 3, noise variance = 1. What is the expected squared error?
+= 8 | 0.01 | 2**2+3+1
+> Bias is squared: 4 + 3 + 1 = 8.
+? Which change is most likely to reduce variance?
++ Averaging many models trained on resampled data
+- Adding more layers to the network
+- Removing the regularisation term
+- Training for many more epochs
+> Averaging is the idea behind bagging and random forests.
+
+@ linreg | Linear regression
+I Fit a flat surface through the data so that the squared vertical errors are as small as possible. It has an exact solution.
+F \hat\beta=(X^\top X)^{-1}X^\top y
+S The loss is $L=\lVert y-X\beta\rVert^2=(y-X\beta)^\top(y-X\beta)$.
+S Its gradient is $-2X^\top(y-X\beta)$. Set it to zero.
+S That gives the normal equations: $X^\top X\beta=X^\top y$.
+S If $X^\top X$ can be inverted, multiply by the inverse.
+S With one feature this is $\hat\beta_1=\mathrm{Cov}(x,y)/\mathrm{Var}(x)$ and $\hat\beta_0=\bar y-\hat\beta_1\bar x$.
+S Quality of fit: $R^2=1-SS_{res}/SS_{tot}$.
+X Points (1,2), (2,4), (3,6): slope $=2$, intercept $=0$, $R^2=1$.
+W A coefficient describes association with the other features held fixed. It does not prove cause.
+T What assumptions sit behind the p-values of a linear regression? || A linear relationship, independent errors, constant error variance and roughly normal errors. Check residual plots. Repeated scans of one patient break independence.
+# Cov(x, y) = 6 and Var(x) = 4. What is the slope?
+= 1.5 | 0.005 | 6/4
+> Slope = 6/4 = 1.5.
+# SS_res = 20 and SS_tot = 100. What is R²?
+= 0.8 | 0.005 | 1-20/100
+> 1 - 20/100 = 0.8.
+? Two features are nearly copies of each other. What happens to the coefficients?
++ They become unstable and hard to interpret
+- They both become exactly zero
+- The predictions always become useless
+- The intercept absorbs both of them
+> This is multicollinearity. Predictions can still be fine, but the split between the two is arbitrary.
+
+@ ridge | Ridge and lasso
+I Add a fine for large weights. Ridge fines the squares and shrinks everything smoothly. Lasso fines absolute values and pushes some weights to exactly zero.
+F \hat\beta_{ridge}=(X^\top X+\lambda I)^{-1}X^\top y
+S Ridge minimises $\lVert y-X\beta\rVert^2+\lambda\lVert\beta\rVert^2$.
+S The gradient is $-2X^\top(y-X\beta)+2\lambda\beta=0$, so $(X^\top X+\lambda I)\beta=X^\top y$.
+S Adding $\lambda I$ raises every eigenvalue by $\lambda$, so the inverse always exists.
+S Lasso uses $\lambda\sum|\beta_j|$. Its pull towards 0 has constant strength $\lambda$ even for tiny weights, so they reach exactly 0. The ridge pull, $2\lambda\beta$, fades near 0.
+X One feature with $x^\top x=1$ and $x^\top y=3$. Least squares gives 3. Ridge with $\lambda=1$ gives $3/2=1.5$.
+W Standardise the features first. Otherwise the fine depends on the units.
+T When would you choose lasso over ridge? || When you believe only a few features matter and want a short list. With groups of correlated features lasso picks one almost at random, so elastic net is safer.
+# xᵀx = 4, xᵀy = 10, λ = 1. What is the ridge coefficient?
+= 2 | 0.01 | 10/(4+1)
+> 10 / (4 + 1) = 2. Least squares would give 2.5.
+? λ grows very large in ridge regression. What happens?
++ Weights approach zero and bias rises
+- Weights grow and variance rises
+- Weights become exactly the least squares ones
+- Half of the weights become exactly zero
+> Heavy shrinkage underfits.
+? Which penalty can remove features completely?
++ L1
+- L2
+- Both of them equally
+- Neither of them
+> The L1 penalty keeps a constant pull all the way to zero.
+
+@ cv | Cross-validation and leakage
+I Test on data the model has never seen. K-fold does it k times so that every sample is tested once. Leakage is when information from the test set sneaks into training.
+F CV=\frac1k\sum_{i=1}^{k}\mathrm{err}_i
+S Split the data into $k$ parts. Train on $k-1$ and test on the one left out. Repeat $k$ times and average.
+S If fold errors have variance $\sigma^2$ and correlation $\rho$, the average has variance $\rho\sigma^2+\frac{1-\rho}{k}\sigma^2$.
+S Folds share training data, so $\rho>0$. That is why the spread between folds understates the uncertainty.
+S If two eyes of one patient fall on both sides of a split, the test score rewards remembering the patient.
+X 100 patients with 2 eyes each. Split by patient: 80 patients (160 eyes) to train, 20 patients (40 eyes) to test.
+W Fit scalers, imputers and feature selection inside each fold, never on the full dataset.
+T How would you audit a medical imaging dataset for leakage? || Check patient IDs across splits, near-duplicate images by hash or embedding, shared acquisition dates or cameras linked to labels, and preprocessing fitted on all data. Then re-score with a patient-level split.
+? You scale all the data, then split it. What is wrong?
++ Test set statistics influenced the training data
+- Scaling must never be used with cross-validation
+- The model will always underfit
+- The folds will have unequal sizes
+> The mean and spread came partly from the test data. Split first, then fit the scaler on training data.
+# You run 5-fold cross-validation on 200 samples. How many samples train each model?
+= 160 | 0.1 | 200*4/5
+> 4 of the 5 folds: 160.
+? A dataset has 5 scans per patient. How should you split it?
++ By patient, so all scans stay together
+- By scan, with random shuffling
+- By scan, with equal class shares
+- By date of upload only
+> Scans of the same patient are correlated. Splitting them inflates the score.
+
+@ logistic | Logistic regression
+I Turn a linear score into a probability with an S-shaped curve. Train it by punishing confident mistakes.
+F p=\sigma(z)=\frac{1}{1+e^{-z}},\qquad L=-\bigl[y\ln p+(1-y)\ln(1-p)\bigr]
+S Model the log-odds as linear: $\ln\frac{p}{1-p}=w^\top x+b=z$. Solve for $p$ and you get the sigmoid.
+S The likelihood of one label is $p^y(1-p)^{1-y}$. Its negative log is the loss.
+S The sigmoid has a neat slope: $\sigma'(z)=p(1-p)$.
+S Chain rule: $\dfrac{\partial L}{\partial z}=p-y$, so $\nabla_wL=(p-y)x$.
+S The odds multiply by $e^{w_j}$ when $x_j$ rises by 1.
+X $z=0$ gives $p=0.5$. If $y=1$, the loss is $-\ln 0.5=0.693$.
+W The boundary is still a straight line (or plane). Curved boundaries need new features.
+T Why not use squared error for classification? || With a sigmoid it is not convex, and its slope vanishes when the model is confidently wrong. Log loss keeps a strong gradient there and matches the Bernoulli likelihood.
+# z = 2. What is the predicted probability, to 2 decimals?
+= 0.88 | 0.006 | 1/(1+Math.exp(-2))
+> 1 / (1 + e⁻²) = 0.881.
+# A coefficient is 0.7. By what factor do the odds change per unit, to 2 decimals?
+= 2.01 | 0.03 | Math.exp(0.7)
+> e^0.7 ≈ 2.01. The odds roughly double.
+? True label 1. Which prediction gets the largest log loss?
++ 0.01
+- 0.40
+- 0.60
+- 0.99
+> -ln(0.01) = 4.6. Confident and wrong is the costliest place to be.
+
+@ metrics | Precision, recall, ROC and calibration
+I Accuracy hides what matters when classes are uneven. Recall asks how many sick patients you found. Precision asks how many alarms were right.
+F \mathrm{Precision}=\frac{TP}{TP+FP},\quad \mathrm{Recall}=\frac{TP}{TP+FN},\quad F_1=\frac{2PR}{P+R}
+S Recall is the same as sensitivity. Specificity is $TN/(TN+FP)$.
+S The ROC curve plots recall against $1-$specificity at every threshold.
+S Its area is a probability: $AUC=P(\text{score of a random positive}>\text{score of a random negative})$.
+S $F_1$ is the harmonic mean, so one poor value drags it down.
+S Calibration: among cases given 0.8, about 80% should be positive. The Brier score is the mean of $(p-y)^2$.
+X TP 80, FN 20, FP 40: precision $80/120=0.67$, recall $0.80$, $F_1=0.73$.
+W A high AUC says the ranking is good. It does not say the probabilities or your threshold are right.
+T Which threshold would you choose for a screening model? || Start from the harm of a missed case against the cost of a false alarm. Fix a minimum sensitivity with the clinicians, choose the threshold on validation data, then report specificity and referral load.
+# TP = 45, FP = 15, FN = 5. What is the precision?
+= 0.75 | 0.005 | 45/60
+> 45 / (45 + 15) = 0.75.
+# Precision 0.5 and recall 1.0. What is F1, to 2 decimals?
+= 0.67 | 0.006 | 2*0.5*1/1.5
+> 2 × 0.5 × 1 / 1.5 = 0.667.
+? 1% of cases are positive. A model always says "healthy". What are its scores?
++ Accuracy 99%, recall 0%
+- Accuracy 1%, recall 100%
+- Accuracy 50%, recall 50%
+- Accuracy 99%, recall 99%
+> This is why accuracy alone is dangerous with rare disease.
+? You raise the decision threshold. What usually happens?
++ Recall falls and precision tends to rise
+- Recall rises and precision tends to fall
+- Both recall and AUC rise
+- AUC falls and recall is fixed
+> Fewer cases get flagged. AUC covers all thresholds, so it does not change.
+
+@ trees | Decision trees
+I Ask a series of yes/no questions. Each question is chosen to leave the groups as pure as possible.
+F H=-\sum_i p_i\log_2p_i,\qquad \mathrm{Gini}=1-\sum_i p_i^2
+S Entropy measures surprise. A 50/50 node has $H=1$ bit and a pure node has 0.
+S Information gain = parent entropy minus the weighted average entropy of the children.
+S Try every feature and every cut point, and keep the split with the largest gain.
+S Gini is the chance of a wrong label if you label at random by the node's shares. It avoids the logarithm.
+X Parent 5 yes, 5 no: $H=1$. A split into (5,0) and (0,5) has gain 1, the best possible.
+W A tree grown to the end memorises the training set. Limit depth or leaf size, or prune.
+T Do trees need feature scaling? || No. A split only depends on the order of the values. That also makes trees robust to outliers in the features. They cannot extrapolate beyond the training range, though.
+# A node has 8 positives and 2 negatives. What is its Gini impurity?
+= 0.32 | 0.005 | 1-0.64-0.04
+> 1 - 0.8² - 0.2² = 0.32.
+? Which node has the highest entropy?
++ 5 yes, 5 no
+- 9 yes, 1 no
+- 10 yes, 0 no
+- 7 yes, 3 no
+> Entropy peaks when the classes are evenly mixed.
+# Parent entropy is 1. The split sends half the cases to a pure node and half to a node with entropy 0.8. What is the gain?
+= 0.6 | 0.005 | 1-(0.5*0+0.5*0.8)
+> 1 - (0.5 × 0 + 0.5 × 0.8) = 0.6.
+
+@ forest | Random forest and boosting
+I A forest grows many different trees at the same time and averages them. Boosting grows small trees one after another, each fixing what is still wrong.
+F \mathrm{Var}(\bar T)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2
+S The average of $B$ trees with variance $\sigma^2$ and correlation $\rho$ has the variance above.
+S More trees shrink only the second part. To shrink the first, make the trees less alike.
+S So a forest gives every tree a bootstrap sample and a random subset of features at each split.
+S Boosting instead fits each new tree to the negative gradient of the loss. For squared error that is the residual $y-\hat y$.
+X $\sigma^2=1$, $\rho=0.3$, $B=100$: variance $=0.3+0.007=0.307$. More trees barely help now.
+W More trees do not overfit a forest. More rounds can overfit boosting, so use early stopping.
+T XGBoost or a neural network for tabular hospital data? || Start with boosted trees. They handle mixed scales and missing values, train fast and are strong on mid-size tables. Move to networks for images, text or very large data.
+? Why does a random forest use a random subset of features at each split?
++ To make the trees less correlated
+- To make each single tree more accurate
+- To reduce the bias of each tree
+- To avoid the need for labels
+> Less correlation means averaging removes more variance.
+? What does each new tree in gradient boosting learn (squared error)?
++ The residuals of the current model
+- A fresh bootstrap copy of the labels
+- The labels of the hardest class only
+- The average of all earlier trees
+> Residuals are the negative gradient of squared error.
+# Trees have variance 1 and correlation 0.5. What is the variance of the average as the number of trees goes to infinity?
+= 0.5 | 0.005 | 0.5
+> Only ρσ² = 0.5 remains.
+
+@ svm | Support vector machines
+I Among all lines that separate two classes, choose the one with the widest empty street. Only the points at the kerb, the support vectors, decide it.
+F \min_{w,b}\tfrac12\lVert w\rVert^2\quad\text{s.t.}\quad y_i(w^\top x_i+b)\ge1
+S The distance of a point from the line is $|w^\top x+b|/\lVert w\rVert$.
+S Scale $w$ so that the nearest points have $|w^\top x+b|=1$. The street is then $2/\lVert w\rVert$ wide.
+S Widest street means smallest $\lVert w\rVert$, which gives the problem above.
+S Real data overlaps, so allow mistakes at a price: $\tfrac12\lVert w\rVert^2+C\sum\max(0,1-y_if(x_i))$, the hinge loss.
+S The solution uses only dot products $x_i^\top x_j$. Replace them with a kernel $K(x_i,x_j)$ to get curved boundaries.
+X $w=(3,4)$: $\lVert w\rVert=5$ and the street is $2/5=0.4$ wide.
+W SVMs depend on distances, so scale the features.
+T What does C control in an SVM? || The price of mistakes. Large C tries to fit every point, with a narrow street and higher variance. Small C accepts mistakes for a wider street and more bias. Tune it by cross-validation.
+# w = (0, 4). How wide is the margin (the full street)?
+= 0.5 | 0.005 | 2/4
+> 2 / ‖w‖ = 2/4 = 0.5.
+? You remove a point that lies far outside the margin on the correct side. What happens to the SVM?
++ Nothing changes
+- The margin becomes narrower
+- The line rotates towards it
+- The model must use a kernel
+> Only support vectors define the boundary.
+# y = 1 and the model score f(x) = 0.4. What is the hinge loss?
+= 0.6 | 0.005 | 1-0.4
+> max(0, 1 - 0.4) = 0.6. Correct side, but inside the margin.
+
+@ knn | kNN, naive Bayes and LDA
+I Three quick classifiers. kNN asks the nearest neighbours. Naive Bayes multiplies the evidence of each feature as if they were independent. LDA assumes each class is a cloud of the same shape.
+F P(c\mid x)\propto P(c)\prod_j P(x_j\mid c)
+S Bayes theorem gives $P(c|x)\propto P(c)\,P(x|c)$.
+S The joint $P(x|c)$ is hard to estimate. Assume the features are independent within a class and it becomes a product.
+S Add 1 to every count (Laplace smoothing) so that one unseen word does not make the product zero.
+S LDA uses normal clouds with a shared covariance $\Sigma$. The squared terms cancel, so the boundary is straight.
+X Prior 0.5 each. Spam: $0.8\times0.6=0.48$. Not spam: $0.1\times0.3=0.03$. $P(\text{spam})=0.48/0.51=0.94$.
+W kNN struggles with many features. In high dimensions all points are about equally far apart.
+T Naive Bayes assumes something false. Why does it still work? || Classification only needs the right class to score highest. The probabilities can be badly off while the order is still right. Do not trust its confidence, though.
+? What happens to kNN as k goes from 1 to a large number?
++ Variance falls and bias rises
+- Variance rises and bias falls
+- Both of them fall
+- Both of them rise
+> k = 1 follows every noisy point. A large k smooths everything towards the majority.
+# Points A(0,0) and B(3,4). What is the Manhattan distance?
+= 7 | 0.01 | 7
+> |3| + |4| = 7. The Euclidean distance is 5.
+? A word never appeared in the spam training set. Without smoothing, what does naive Bayes do?
++ It gives spam a probability of zero
+- It ignores that word completely
+- It gives spam a probability of one
+- It uses the average of other words
+> One zero wipes out the whole product. Laplace smoothing fixes it.
+
+@ kmeans | K-means and hierarchical clustering
+I K-means repeats two steps: send each point to the nearest centre, then move each centre to the mean of its points. Hierarchical clustering keeps merging the two closest groups instead.
+F J=\sum_{k}\sum_{x\in C_k}\lVert x-\mu_k\rVert^2
+S With centres fixed, $J$ is smallest when each point picks its nearest centre.
+S With groups fixed, set $\partial J/\partial\mu_k=-2\sum(x-\mu_k)=0$, so $\mu_k$ is the mean.
+S Neither step can raise $J$, and there are finitely many groupings, so it must stop.
+S It can stop at a poor answer. Start several times, or use k-means++.
+X Points 1, 2, 9, 10 with centres 1 and 2. Groups {1} and {2, 9, 10}, means 1 and 7. Next groups {1, 2} and {9, 10}, means 1.5 and 9.5. Done.
+W J always falls as k grows, so the smallest J cannot choose k for you.
+T How do you choose the number of clusters? || Look for the elbow in J, compare silhouette scores, and check stability on resampled data. Then ask whether the groups mean something to a domain expert.
+# A cluster holds 2, 4 and 9. Where does its centre move?
+= 5 | 0.01 | 15/3
+> (2 + 4 + 9) / 3 = 5.
+? Which data suits k-means worst?
++ Two interlocking crescents
+- Three round, equal blobs
+- Two distant, compact groups
+- Four round, separate groups
+> K-means draws straight boundaries. DBSCAN or spectral clustering suits crescents.
+% Put k-means in order.
+| Choose k starting centres
+| Assign each point to its nearest centre
+| Move each centre to the mean of its points
+| Repeat until the assignments stop changing
+> Assign, update, repeat.
+
+@ imbalance | Class imbalance and features
+I When one class is rare, a lazy model ignores it. Make mistakes on the rare class cost more, or show it more often. Then judge the model with metrics that notice.
+F L=-\frac1n\sum_i w_{y_i}\ln p_{y_i},\qquad w_c=\frac{n}{K\,n_c}
+S With $n$ samples and $K$ classes, a balanced weight is $w_c=n/(K\,n_c)$.
+S Each class then contributes $n_c\,w_c=n/K$, the same total for all.
+S Reweighting changes the prior the model believes in, so its probabilities shift. Recalibrate before you read them as risks.
+S Standardise: $z=(x-\mu)/\sigma$, with $\mu$ and $\sigma$ from the training data.
+X 900 healthy and 100 sick: weights are $1000/(2\times900)=0.56$ and $1000/(2\times100)=5$.
+W Oversample only inside the training folds. Copies of a sample in both splits are leakage.
+T Only 2% of your images show disease. What is your plan? || Split by patient with class shares kept. Weighted or focal loss, or sampling. Judge with recall at a fixed specificity and PR-AUC. Set the threshold on validation data at the real prevalence.
+# 950 negatives, 50 positives, 2 classes. What is the balanced weight for the positive class?
+= 10 | 0.01 | 1000/(2*50)
+> 1000 / (2 × 50) = 10.
+? Which metric is most honest for a rare positive class?
++ Area under the precision-recall curve
+- Overall accuracy
+- Mean squared error
+- Specificity on its own
+> Accuracy and specificity are dominated by the many negatives.
+? When should you apply SMOTE or oversampling?
++ After the split, on training data only
+- Before the split, on all data
+- After the split, on test data only
+- On both parts, with the same ratio
+> The test set should look like the real world.

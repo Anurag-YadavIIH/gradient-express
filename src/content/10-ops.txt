@@ -1,0 +1,315 @@
+@ track | Experiment tracking
+I If you cannot say which data, code and settings made a model, you cannot repeat it. Log all of it, every time, without thinking.
+F t=\frac{\bar d}{s_d/\sqrt n}\quad\text{on paired differences } d_i
+S A run needs: code version (commit), data version, settings, random seed, metrics and the saved model.
+S Random starts alone change the score. Repeat with several seeds and report mean ± sd.
+S Compare two settings on the same seeds or folds. The paired differences $d_i$ cancel what both have in common.
+S Trying 50 settings on the validation set and quoting the best is optimistic. The test set stays closed until the end.
+X Differences over 5 folds: 1, 2, 1, 3, 3 points. Mean 2, sd 1, t = 2/(1/√5) = 4.5.
+W Fixing the seed does not make a result true. It only makes it repeatable.
+T A colleague cannot reproduce your score. What do you check? || Commit, data hash and split, library versions, seed, preprocessing and evaluation code, then hardware differences. With tracking this is a comparison of two pages, not detective work.
+? Which item is most often forgotten when a run is logged?
++ The exact version of the data
+- The name of the project
+- The number of the port
+- The colour of the chart
+> Code is in git. Data often changes silently.
+# Paired differences have mean 3 and sd 4 over 16 runs. What is t?
+= 3 | 0.01 | 3/(4/4)
+> 3 / (4/√16) = 3.
+? A gains 0.3 points over B with one seed each. The sd between seeds is 0.8. What do you conclude?
++ Nothing yet, more seeds are needed
+- A is better than B
+- B is better than A
+- Both runs are broken
+> The gap is smaller than the noise.
+
+@ serve | Serving a model
+I A trained file is not a product. Someone sends a request, you check it, predict, and answer in time, also when the input is nonsense.
+F \text{throughput}=\frac{\text{workers}\times\text{batch}}{\text{time per batch}}
+S Load the model once at start-up, not on every request.
+S Check the input first: type, size, range. Reject clearly with a 4xx error.
+S Averages hide pain. p95 is the time that 95% of requests stay below.
+S Batching raises throughput but makes the first request wait for the others.
+S Little's law: requests in the system = arrival rate × time in the system.
+X 20 requests per second at 0.5 s each: 10 requests are being processed at any moment.
+W Preprocessing must be the same code in training and serving. A second version will drift apart.
+T Your API is fast on average but users complain. Where do you look? || At p95 and p99, not the mean. Usual causes: cold starts, large images, queues at peak times, garbage collection. Trace where a slow request spends its time.
+# 30 requests per second, each takes 0.2 s. How many are in progress on average?
+= 6 | 0.01 | 30*0.2
+> Little's law: 30 × 0.2 = 6.
+? A user uploads a text file instead of an image. What should the API return?
++ A 4xx error with a clear message
+- A prediction with low confidence
+- A 500 error without details
+- An empty answer with status 200
+> It is the client's mistake, so say what to fix.
+# 2 workers, batches of 8, 0.4 s per batch. How many images per second?
+= 40 | 0.1 | 2*8/0.4
+> 2 × 8 / 0.4 = 40.
+
+@ docker | Docker for ML
+I A container packs your program with its libraries, so it runs the same on your laptop and on the server.
+F \text{model memory}\approx\text{weights}\times\text{bytes per weight}
+S An image is built in layers. If a layer changes, everything after it is rebuilt.
+S So copy the list of libraries first, install, and copy your code last.
+S Bytes per weight: float32 has 4, float16 has 2, int8 has 1.
+S Data and secrets do not belong in the image. Mount data, and pass secrets at run time.
+X 25 million weights in float32: 100 MB. In int8: 25 MB.
+W The tag "latest" changes without warning. Pin versions.
+T Your image is 9 GB. How do you shrink it? || Use a slim base, install only what serving needs (CPU builds if there is no GPU), build in stages, clear package caches, add a .dockerignore, and keep weights in storage if they change often.
+# 50 million weights in float16. How many MB (1 MB = 10⁶ bytes)?
+= 100 | 0.5 | 50*2
+> 50 million × 2 bytes = 100 MB.
+% Order the Dockerfile for fast rebuilds.
+| FROM python:3.12-slim
+| WORKDIR /app
+| COPY requirements.txt .
+| RUN pip install --no-cache-dir -r requirements.txt
+| COPY . .
+| CMD ["uvicorn", "main:app", "--host", "0.0.0.0"]
+> A change in your code now leaves the slow install layer untouched.
+? Where does an API key belong?
++ In the environment, passed at run time
+- In the Dockerfile, as a constant
+- In the source code, as a comment
+- In the README, for the team
+> Image layers and git history keep secrets forever.
+
+@ ci | Tests and CI for ML
+I Every change runs the same checks automatically: the code works, the data looks right, the model is not worse than before.
+F \text{ship if}\quad m_{new}\ge m_{old}-\delta
+S Code tests: small functions with known answers, such as Dice of two identical masks = 1.
+S Data tests: columns, ranges, missing values, class shares, no patient in two splits.
+S Model tests: it can overfit one tiny batch, a flipped image gives a similar answer, key cases stay correct.
+S A gate compares with the current model. The margin $\delta$ covers noise, measured on the same fixed set.
+X The current model scores 0.910 and noise is about 0.005. A new model with 0.907 passes the gate, one with 0.890 does not.
+W Exact equality fails with floating point numbers. Compare with a tolerance.
+T Which test would you write first for a segmentation project? || Dice with known cases (identical, disjoint, both empty), then a check that no patient is in two splits, then overfitting a single batch. Those catch the most common silent errors.
+? A model cannot overfit a batch of 4 images. What does that suggest?
++ A bug in the model, loss or labels
+- Too much training data
+- A test set that is too small
+- Perfect generalisation
+> Any healthy network can memorise 4 images.
+? How should you compare 0.1 + 0.2 with 0.3 in a test?
++ With a small tolerance
+- With strict equality
+- As two text strings
+- Not at all
+> In floating point the sum is 0.30000000000000004.
+% Order a CI pipeline, cheapest checks first.
+| Check formatting and types
+| Run unit tests
+| Run data checks
+| Train briefly on a small sample
+| Compare with the current model on the fixed test cases
+| Ask a person to approve the release
+> Fail early, while it is still cheap.
+
+@ cloud | Cloud and cost
+I The cloud rents you computers, storage and services by the hour or by the request. The bill depends on what you leave running.
+F \text{cost per 1,000}=\frac{\text{price per hour}}{\text{predictions per hour}}\times1000
+S Object storage holds files. A virtual machine is a rented computer. Serverless functions run only when called.
+S A machine that waits costs the same as one that works, so the share of time in use decides.
+S With few requests serverless wins. With a steady load a machine is cheaper.
+S Give every service only the rights it needs, and set a budget alarm on the first day.
+X A GPU for 90 rupees an hour doing 6,000 predictions an hour: 15 rupees per 1,000. At 600 an hour it is 150.
+W Health data may have to stay in a certain region. Settle that before choosing a service.
+T You expect 200 predictions a day. GPU server, CPU or serverless? || 200 a day is almost nothing, so an always-on GPU would be idle. Try a small CPU service or a serverless function and measure latency. Collect jobs and run them in batches if users can wait.
+# A machine costs 60 per hour and makes 4,000 predictions per hour. What do 1,000 predictions cost?
+= 15 | 0.1 | 60/4000*1000
+> 60 / 4,000 × 1,000 = 15.
+? Requests come rarely and irregularly. What is usually cheapest?
++ A serverless function
+- An always-on GPU machine
+- Three machines behind a load balancer
+- A reserved machine for a year
+> You pay only when it runs. The price is a slower first call.
+? Which access rule is best for a service that only reads images?
++ Read-only access to that one bucket
+- Full access to all storage
+- Administrator rights, to be safe
+- A shared password in the code
+> Least privilege limits the damage if something leaks.
+
+@ drift | Monitoring and drift
+I The world changes and your model does not. A new camera, a new hospital or a new disease wave can lower quality without any error message.
+F PSI=\sum_i(a_i-e_i)\ln\frac{a_i}{e_i}
+S Data drift: the inputs change, $P(x)$. Concept drift: the meaning changes, $P(y|x)$.
+S PSI compares shares per bin: $e_i$ from training, $a_i$ from today. Common rule of thumb: below 0.1 calm, above 0.25 act.
+S The KS test takes the largest gap between two CDFs.
+S With huge samples every tiny shift is "significant". Look at the size of the shift, not only the p-value.
+S Labels arrive late, so watch inputs, predictions and rejection rates in the meantime.
+X Shares move from 50/50 to 60/40: PSI = 0.1 × ln 1.2 + (-0.1) × ln 0.8 = 0.018 + 0.022 = 0.04.
+W Retraining on the model's own unchecked outputs makes its mistakes permanent.
+T The share of positive predictions doubles overnight. What do you do? || Look first for technical causes: new camera, changed preprocessing, a new clinic. Compare input distributions, have a sample labelled, warn the users and roll back if needed. Retrain only when you know the cause.
+? A hospital buys a new fundus camera. What changes first?
++ The input distribution
+- The definition of the disease
+- The weights of the model
+- The size of the test set
+> That is data drift. The link between eye and disease is the same.
+# KS test: two CDFs are 0.30 and 0.55 at their widest gap. What is the KS statistic?
+= 0.25 | 0.002 | 0.25
+> 0.55 - 0.30 = 0.25.
+? You compare a million images per month and p < 0.001 for a tiny shift. What matters most?
++ How large the shift is
+- That p is very small
+- That the sample is large
+- The name of the test
+> With so much data, almost everything becomes significant.
+
+@ design | ML system design
+I An open question with no single answer. Interviewers want to see how you think: goal first, then data, then the simplest thing that works, then how it stays alive.
+F QPS=\frac{\text{users}\times\text{requests per user per day}}{86{,}400}\times\text{peak factor}
+S Clarify: who uses it, which decision does it change, what does an error cost?
+S Turn the goal into numbers: one main metric and a few limits (latency, cost, safety).
+S Data: where it comes from, who labels it, how it is split, where it could leak.
+S Start with a baseline, even a rule. Every later model must beat it.
+S Then serving, monitoring, feedback and what happens when the model is wrong.
+X 100,000 users × 5 requests / 86,400 = 5.8 per second on average. With a peak factor of 5, about 29.
+W Do not start with the model. "I would use a transformer" as the first sentence loses points.
+T Design a system that predicts who will miss an appointment. || Goal: fill slots, such as with reminders. Label: missed or not. Features known at booking time only, which avoids leakage. Baseline: past no-show rate. Metric: recall among the top 20% contacted. Check fairness, and run a trial.
+% Order your answer in a design interview.
+| Clarify the user and the decision
+| Choose the metric and the limits
+| Describe the data and labels
+| Build a simple baseline
+| Improve the model where it fails
+| Plan serving, monitoring and fallback
+> From purpose to operation.
+# 864,000 requests a day. What is the average per second?
+= 10 | 0.01 | 864000/86400
+> 864,000 / 86,400 = 10.
+? Which is the best first model for a new tabular problem?
++ A simple baseline such as logistic regression
+- The largest model you can afford
+- An average of twenty different models
+- A model without any evaluation
+> It shows quickly whether the data carries a signal, and it sets the bar.
+
+@ screening | Case study: retinal screening
+I Thousands of eye photos, few specialists. The system sorts them: poor image, no sign of disease, or refer. Every threshold decides about people.
+F \text{referrals per 1,000}=1000\,[\,Se\cdot\pi+(1-Sp)(1-\pi)\,]
+S Start with a quality check. An ungradable image gets a retake or a referral, never "healthy".
+S $\pi$ is the prevalence, $Se$ sensitivity, $Sp$ specificity.
+S The first term counts the sick people found, the second the false alarms.
+S Missed cases per 1,000: $1000\,\pi\,(1-Se)$.
+S Patients come with two eyes. The decision is made per patient, usually by the worse eye.
+X π = 10%, Se = 90%, Sp = 85%: 90 + 135 = 225 referrals, 10 missed.
+W Uncertain cases need a path to a person. Plan that capacity too.
+T How would you roll it out safely? || Validate on local cameras and patients. Then run silently next to the specialists, then with a doctor confirming, and only then with less review. Track sensitivity on a random sample of "healthy" results and agree on when to stop.
+# Prevalence 5%, sensitivity 80%, specificity 90%. How many referrals per 1,000 people?
+= 135 | 0.5 | 1000*(0.8*0.05+0.1*0.95)
+> 40 + 95 = 135.
+# Prevalence 5%, sensitivity 80%. How many cases are missed per 1,000 people?
+= 10 | 0.1 | 1000*0.05*0.2
+> 50 sick people, 20% of them missed: 10.
+? The image is too blurred to judge. What should the system answer?
++ Not gradable, take another photo or refer
+- Healthy, with low confidence
+- Diseased, to be safe
+- Nothing at all
+> A blurred image is not evidence of health.
+
+@ labels | Labels and annotators
+I Your model can only be as good as its labels. Experts disagree, and that disagreement tells you how hard the task is.
+F \kappa=\frac{p_o-p_e}{1-p_e},\qquad p_e=\sum_k p_{1k}\,p_{2k}
+S $p_o$ is the share of cases with the same answer.
+S $p_e$ is how often they would agree by luck, from how often each uses each class.
+S $\kappa=1$ is perfect and $\kappa=0$ is no better than luck.
+S For grades (none, mild, severe) use weighted kappa: far misses count more than near ones.
+S For outlines use Dice between annotators. A model that reaches this level is about as good as the labels allow you to measure.
+X Agreement 80%, both call half the cases positive: p_e = 0.5 and κ = 0.3/0.5 = 0.6.
+W High raw agreement with a rare disease can be pure luck. Two people who always say "healthy" agree 100% of the time.
+T Two doctors disagree on 25% of the images. What do you do? || Look at the cases together, sharpen the written guide, train on examples and measure again. Let a third expert decide or keep soft labels. Report human agreement next to the model score.
+# Observed agreement 0.7, expected by chance 0.5. What is kappa?
+= 0.4 | 0.005 | 0.2/0.5
+> 0.2 / 0.5 = 0.4.
+# Doctor 1 says positive in 40% of cases, doctor 2 in 50%. What agreement do you expect by chance?
+= 0.5 | 0.005 | 0.4*0.5+0.6*0.5
+> 0.4 × 0.5 + 0.6 × 0.5 = 0.5.
+? What does "de-identified" require for a scan?
++ Removing identifiers in tags and in the picture
+- Deleting only the patient's name tag
+- Renaming the file
+- Converting the file to PNG
+> Dates, IDs, private tags, burned-in text and faces can all identify someone.
+
+@ regulation | Rules for medical AI
+I Software that helps to diagnose or treat can be a medical device in law. The higher the possible harm, the higher the class and the more proof you need.
+F \text{risk}=\text{severity of harm}\times\text{probability of harm}
+S It starts with the intended use: one exact sentence about who uses it, on whom and for what.
+S India (Medical Devices Rules 2017): classes A, B, C, D from low to high risk.
+S United States (FDA): classes I, II, III, with routes such as 510(k), De Novo and PMA.
+S European Union (MDR): classes I, IIa, IIb, III, plus duties from the AI Act.
+S Evidence usually covers analytical performance, clinical performance, risk management and monitoring after launch.
+X 0 failures in 100 tests does not prove 0%. The 95% upper bound is about 3/n = 3% (the rule of three).
+W Rules change and details matter. Read the current official text and ask a specialist before you act.
+T Your model changes after approval because you retrain it. What is the issue? || The approved version is what was tested. A change can need a new assessment. Plan it in advance: what may change, how it is tested, how versions are tracked, how you roll back. Regulators have started to define such change plans.
+? What decides first whether software is a medical device?
++ Its intended use
+- The programming language
+- The number of its users
+- The size of the model
+> The same algorithm can be a wellness toy or a device, depending on the claim.
+? Which class carries the highest risk in India's Medical Devices Rules?
++ Class D
+- Class A
+- Class I
+- Class III
+> A is the lowest and D the highest. I to III belong to the US and EU systems.
+# No failure in 300 tests. What is the approximate 95% upper bound on the failure rate, in percent?
+= 1 | 0.02 | 3/300*100
+> Rule of three: 3/300 = 1%.
+
+@ fairness | Robustness and fairness
+I One average can hide a group for whom the model fails. Score by hospital, camera, age and sex, always with the uncertainty of small groups.
+F \Delta=\max_g Se_g-\min_g Se_g
+S Compute sensitivity and specificity per group, each with a confidence interval.
+S Equal opportunity asks for equal sensitivity across groups.
+S If prevalence differs between groups, calibration and equal error rates cannot all hold at once, except with a perfect model. You must choose and explain.
+S External validation: other hospitals, other cameras, a later time. Test the model as it is, without tuning.
+X Sensitivity 92% in 1,000 older patients and 78% in 40 younger ones. The second interval runs from about 65% to 91%: collect more data before you judge.
+W Removing "sex" from the inputs does not remove bias. Other features give it away.
+T AUC drops from 0.95 to 0.82 at a new hospital. Why, and what next? || Different cameras, patients, prevalence or labels, or a shortcut learned at home. Compare the inputs, look at errors with a clinician and check calibration. Then add varied data and validate on yet another site.
+? What is real external validation?
++ Testing on data from another hospital
+- Another random split of the same data
+- Cross-validation with more folds
+- A second run with a new seed
+> Only new sites show new cameras, people and habits.
+# Sensitivity is 0.94, 0.88 and 0.91 at three sites. What is the largest gap?
+= 0.06 | 0.001 | 0.06
+> 0.94 - 0.88 = 0.06.
+? The group you test has only 20 patients. What do you report?
++ The value with its wide interval
+- Only the average of all groups
+- The value rounded to 3 decimals
+- Nothing, it can be left out
+> Uncertainty is part of the result.
+
+@ diagstats | Statistics for diagnostic studies
+I How many patients do you need, and how sure can you be? These are the questions a reviewer asks first.
+F n=\frac{z^2\,p(1-p)}{d^2}
+S Sensitivity is a proportion, so its standard error is $\sqrt{p(1-p)/n}$ with $n$ = number of sick patients.
+S Set the half-width $d=z\cdot SE$ and solve for $n$.
+S You need that many sick patients. Divide by the prevalence to get the total.
+S Near 0 or 1, or with few cases, use the Wilson interval. The simple one can go above 1.
+S Two models on the same patients: McNemar looks only at the cases where they disagree. DeLong compares two AUCs.
+X p = 0.9, d = 0.05: n = 3.84 × 0.09 / 0.0025 = 138 sick patients. At 10% prevalence that is about 1,380 people.
+W Two eyes of one person are not two independent patients.
+T Why is a study with 1,000 patients possibly too small? || At a prevalence of 2% only 20 are sick, so sensitivity gets an interval of about ±13 points at 90%. Enrich with known cases for sensitivity, or enrol more people. Say how you selected them.
+# p = 0.8, half-width d = 0.1, z = 1.96. How many sick patients (rounded up)?
+= 62 | 0.6 | Math.ceil(3.8416*0.16/0.01)
+> 3.84 × 0.16 / 0.01 = 61.5, so 62.
+# You need 100 sick patients and prevalence is 5%. How many people do you enrol?
+= 2000 | 1 | 100/0.05
+> 100 / 0.05 = 2,000.
+? Two models read the same 500 scans. Which test compares their accuracy?
++ McNemar
+- Unpaired t-test
+- Mann-Whitney U
+- One-way ANOVA
+> The results are paired, and only the disagreements carry information.

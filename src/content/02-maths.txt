@@ -1,0 +1,163 @@
+@ vectors | Vectors, matrices and rank
+I A matrix moves space around: it stretches, rotates and flattens. Rank counts how many directions survive. If some direction is flattened to zero, you cannot undo the move, so there is no inverse.
+F a\cdot b=\sum_i a_ib_i=\lVert a\rVert\,\lVert b\rVert\cos\theta
+S The dot product is large when vectors point the same way and 0 when they are perpendicular.
+S The projection of $a$ onto $b$ is $\dfrac{a\cdot b}{b\cdot b}\,b$: the shadow of $a$ on the line of $b$.
+S Rank is the number of independent columns. Rank + nullity = number of columns.
+S For $2\times2$: $\det\begin{bmatrix}a&b\\c&d\end{bmatrix}=ad-bc$, the area scale factor. Zero means flattened.
+X $a=(3,4)$, $b=(4,3)$: $a\cdot b=24$ and both lengths are 5, so $\cos\theta=24/25=0.96$.
+W AB and BA are usually different. Order matters.
+T Your feature matrix has rank 9 with 10 columns. What does it mean for linear regression? || One column is a combination of the others. XᵀX has no inverse, so the coefficients are not unique. Drop a column, or use ridge.
+# Find the determinant of [[4, 2], [1, 3]].
+= 10 | 0.01 | 4*3-2*1
+> 4 × 3 - 2 × 1 = 10.
+? A 5 × 8 matrix has rank 5. What is the dimension of its null space?
++ 3
+- 0
+- 5
+- 8
+> Rank + nullity = number of columns, so nullity = 8 - 5 = 3.
+? Two vectors have dot product 0. What does that tell you?
++ They are perpendicular, or one of them is zero
+- They have the same length
+- They point in opposite directions
+- They are linearly dependent
+> cos θ = 0 means 90 degrees.
+? A is 3 × 4 and B is 4 × 2. What is the shape of AB?
++ 3 × 2
+- 4 × 4
+- 2 × 3
+- The product is not defined
+> The inner sizes match (4 and 4) and disappear. The outer sizes remain.
+
+@ eigen | Eigenvalues and eigenvectors
+I Most vectors change direction when a matrix acts on them. Eigenvectors do not. They only stretch, and the eigenvalue is the stretch factor.
+F Av=\lambda v\;\Rightarrow\;\det(A-\lambda I)=0
+S Rewrite $Av=\lambda v$ as $(A-\lambda I)v=0$.
+S A non-zero $v$ can only go to zero if $A-\lambda I$ flattens space, so its determinant is 0.
+S For $2\times2$ this gives $\lambda^2-\mathrm{tr}(A)\lambda+\det(A)=0$.
+S So the eigenvalues add to the trace and multiply to the determinant.
+X $A=\begin{bmatrix}2&1\\1&2\end{bmatrix}$: $\lambda^2-4\lambda+3=0$, so $\lambda=3$ along $(1,1)$ and $\lambda=1$ along $(1,-1)$.
+W A real matrix can have complex eigenvalues. A symmetric one cannot: its eigenvalues are real and its eigenvectors can be chosen perpendicular.
+T Where do eigenvalues appear in machine learning? || PCA uses eigenvectors of the covariance matrix. The largest eigenvalue of the Hessian limits the learning rate. Steady states of Markov chains and PageRank are eigenvectors too.
+# A 2 × 2 matrix has trace 7 and determinant 10. What is its larger eigenvalue?
+= 5 | 0.01 | (7+Math.sqrt(49-40))/2
+> λ² - 7λ + 10 = 0 gives λ = 5 and 2.
+? A matrix has an eigenvalue of 0. What follows?
++ It has no inverse
+- It is the zero matrix
+- It is symmetric
+- All its eigenvalues are 0
+> The determinant is the product of the eigenvalues, so it is 0.
+? A has eigenvalue 3. What is the matching eigenvalue of A²?
++ 9
+- 6
+- 3
+- 1.5
+> A²v = A(3v) = 9v. The eigenvector stays the same.
+
+@ pca | SVD and PCA
+I PCA finds the directions in which data varies most, then keeps only the first few. SVD is the numerical tool that finds them.
+F X=U\Sigma V^\top,\qquad C=\frac{1}{n-1}X^\top X=V\,\frac{\Sigma^2}{n-1}\,V^\top
+S Centre the data so each column has mean 0.
+S The variance along a unit direction $w$ is $w^\top C w$. We want the largest.
+S Add a Lagrange multiplier for $w^\top w=1$: the maximum satisfies $Cw=\lambda w$.
+S So the best direction is the top eigenvector, and its variance is the eigenvalue $\lambda$.
+S Substituting the SVD of $X$ gives the same directions $V$, with $\lambda_i=\sigma_i^2/(n-1)$.
+X Eigenvalues 6, 3, 1: the first component explains $6/10=60\%$ of the variance, the first two 90%.
+W Scale matters. A feature in millimetres can swamp one in metres, so standardise first. Fit PCA on training data only.
+T When would PCA hurt a classifier? || When the useful signal lies in a low-variance direction. PCA never looks at the labels. LDA or a supervised method would keep the direction that separates the classes.
+# Covariance eigenvalues are 5, 3, 1, 1. What share of variance do the first two explain? Answer as a decimal.
+= 0.8 | 0.005 | 8/10
+> (5 + 3) / 10 = 0.8.
+? What must you do to the data before PCA?
++ Subtract the mean of each feature
+- Sort the rows by label
+- Convert every feature to an integer
+- Remove all correlated features
+> Without centring, the first direction can simply point at the mean.
+% Put the steps of PCA in order.
+| Centre each feature
+| Compute the covariance matrix
+| Find its eigenvectors and eigenvalues
+| Keep the eigenvectors with the largest eigenvalues
+| Project the data onto them
+> Centre, covariance, eigen, select, project.
+
+@ gradients | Derivatives and gradients
+I A derivative says how fast the output changes. A gradient collects one derivative per input and points uphill. The chain rule links them through layers.
+F \frac{dz}{dx}=\frac{dz}{dy}\cdot\frac{dy}{dx},\qquad \nabla f=\left(\frac{\partial f}{\partial x_1},\dots,\frac{\partial f}{\partial x_n}\right)
+S Near a point, $f(x+\delta)\approx f(x)+\nabla f\cdot\delta$. This is the first-order Taylor series.
+S That dot product is largest when $\delta$ points along $\nabla f$, so the gradient is the steepest way up.
+S At a minimum no small step helps, so $\nabla f=0$.
+S The Hessian of second derivatives decides the type: all eigenvalues positive is a minimum, all negative a maximum, mixed a saddle.
+X $f(x,y)=x^2+3xy$. $\nabla f=(2x+3y,\;3x)$. At $(1,2)$ it is $(8,3)$.
+W A zero gradient is not proof of a minimum. It can be a maximum or a saddle.
+T Why are saddle points common in deep learning? || In high dimensions a point with zero gradient is a minimum only if every direction curves up. With millions of directions, a mix is far more likely. Noise in SGD helps to escape.
+# f(x) = x³ - 3x. What is the slope at x = 2?
+= 9 | 0.01 | 3*4-3
+> f'(x) = 3x² - 3, so f'(2) = 9.
+? f(x) = x³ - 3x. Which x is a local minimum?
++ x = 1
+- x = -1
+- x = 0
+- x = 3
+> f' = 0 at ±1. f'' = 6x is positive at x = 1, so that one is the minimum.
+# y = (2x + 1)². Find dy/dx at x = 1.
+= 12 | 0.01 | 2*3*2
+> Chain rule: 2(2x + 1) × 2 = 4 × 3 = 12.
+
+@ optim | Gradient descent, momentum, Adam
+I Walk downhill in small steps. Momentum remembers the previous direction so you roll through small bumps. Adam also gives every weight its own step size.
+F w\leftarrow w-\eta\,\nabla L(w)
+S For $L=\tfrac12\lambda w^2$ the update is $w\leftarrow(1-\eta\lambda)w$.
+S It shrinks towards 0 only if $|1-\eta\lambda|<1$, that is $0<\eta<2/\lambda$.
+S With many directions the steepest one, $\lambda_{max}$, sets the limit, and the flattest one crawls.
+S Momentum: $v\leftarrow\beta v+\nabla L$, then $w\leftarrow w-\eta v$.
+S Adam divides by a running size of the gradient: $w\leftarrow w-\eta\,\hat m/(\sqrt{\hat v}+\epsilon)$.
+X $\lambda=4$: any rate below 0.5 converges. At $\eta=0.25$ it lands in one step, since $1-\eta\lambda=0$.
+W A loss that explodes to NaN usually means the learning rate is too high.
+T Your training loss goes up and down wildly. What do you try first? || Lower the learning rate, by about 10 times. Then check batch size, gradient clipping, input scaling and bad labels. Plot the gradient norm.
+# L(w) = w². Start at w = 5 with learning rate 0.1. Where is w after one step?
+= 4 | 0.01 | 5-0.1*10
+> The gradient is 2w = 10. 5 - 0.1 × 10 = 4.
+? The steepest curvature is λ = 10. What is the largest stable learning rate?
++ Just below 0.2
+- Just below 0.1
+- Just below 2
+- Just below 20
+> The condition is η < 2/λ = 0.2.
+? What does Adam add on top of momentum?
++ A separate step size for each weight
+- A guarantee of the global minimum
+- The exact second derivative
+- Larger steps for large gradients
+> It divides by a running estimate of each gradient's size, so weights with small gradients still move.
+
+@ backprop | Backpropagation
+I Run the network forward and save every intermediate value. Then go backwards, multiplying local slopes by the chain rule. One backward pass gives the gradient of every weight.
+F \delta^{(l)}=\bigl(W^{(l+1)}\bigr)^{\!\top}\delta^{(l+1)}\odot\sigma'(z^{(l)}),\qquad \frac{\partial L}{\partial W^{(l)}}=\delta^{(l)}\,a^{(l-1)\top}
+S Each layer computes $z=Wa+b$ and then $a=\sigma(z)$.
+S Define $\delta=\partial L/\partial z$, the blame assigned to each neuron.
+S Since $z=Wa_{prev}$, the slope with respect to $W$ is $\delta\,a_{prev}^\top$.
+S Pass the blame back through $W^\top$, then multiply by the activation slope.
+S For softmax with cross-entropy the first delta is simply $\hat y-y$.
+X $x=2$, $w=3$, $\hat y=wx=6$, target 5, $L=(\hat y-5)^2$. Then $dL/dw=2(6-5)\times2=4$.
+W Sigmoid slopes are at most 0.25. Multiply many of them and the gradient vanishes, which is one reason ReLU took over.
+T Why do we compute gradients backwards rather than forwards? || There is one loss and millions of weights. Going backwards reuses the shared part of the chain and costs about the same as a few forward passes. Going forwards would need one pass per weight.
+# x = 3, w = 2, b = 1, prediction wx + b, target 5, loss = (prediction - target)². Find dL/dw.
+= 12 | 0.01 | 2*(7-5)*3
+> Prediction 7, error 2. dL/dw = 2 × 2 × 3 = 12.
+? Softmax plus cross-entropy: what is the gradient with respect to the logits?
++ Predicted probabilities minus the one-hot label
+- The one-hot label divided by the probabilities
+- The log of the predicted probabilities
+- The square of the prediction error
+> The messy parts cancel and leave ŷ - y. That is why the two are used together.
+% Order one PyTorch training step. Clear the old gradients first.
+| optimizer.zero_grad()
+| pred = model(x)
+| loss = loss_fn(pred, y)
+| loss.backward()
+| optimizer.step()
+> Clear old gradients, forward, loss, backward, update.

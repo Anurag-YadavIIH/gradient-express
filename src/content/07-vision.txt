@@ -1,0 +1,322 @@
+@ conv | Convolution, stride, padding
+I Slide a small grid of weights over the image. At each stop, multiply and add. The same weights are used everywhere, so a pattern is found wherever it appears.
+F o=\left\lfloor\frac{n+2p-k}{s}\right\rfloor+1
+S A kernel of size $k$ on a line of $n$ pixels has $n-k+1$ positions.
+S Padding adds $p$ pixels on each side: $n+2p-k+1$.
+S With stride $s$ you keep every $s$-th position, which gives the formula.
+S Parameters: $(k\cdot k\cdot C_{in}+1)\cdot C_{out}$. The $+1$ is the bias. The image size does not appear.
+X 224 × 224 input, 7 × 7 kernel, stride 2, padding 3: (224 + 6 - 7)/2 = 111.5, floor 111, plus 1 = 112.
+W Deep learning libraries compute cross-correlation: the kernel is not flipped. Since it is learned, nothing changes.
+T Why convolution instead of a fully connected layer for images? || Neighbouring pixels belong together, and a pattern can appear anywhere. Sharing weights uses far fewer parameters and lets the same detector work at every position.
+# Input 32, kernel 5, stride 1, padding 0. What is the output size?
+= 28 | 0.01 | Math.floor((32-5)/1)+1
+> 32 - 5 + 1 = 28.
+# A 3 × 3 convolution, 3 channels in, 16 out, with bias. How many parameters?
+= 448 | 0.1 | (3*3*3+1)*16
+> (27 + 1) × 16 = 448.
+? Which padding keeps the size for a 3 × 3 kernel at stride 1?
++ 1
+- 0
+- 2
+- 3
+> n + 2 - 3 + 1 = n.
+
+@ pooling | Pooling and receptive field
+I Pooling shrinks a feature map by keeping one summary per small window. Max pooling keeps the strongest response, average pooling the mean. It has nothing to learn.
+F r_l=r_{l-1}+(k_l-1)\prod_{i<l}s_i
+S Max: $y=\max_{(i,j)\in window}x_{ij}$. Average: $y=\frac{1}{k^2}\sum x_{ij}$.
+S The output size uses the same formula as convolution. A 2 × 2 window with stride 2 halves each side and keeps a quarter of the values.
+S In the backward pass, max pooling sends the whole gradient to the winner. Average pooling splits it equally.
+S The receptive field grows by $(k-1)$ times the product of all earlier strides, so pooling makes later layers see more.
+S Global average pooling turns each channel into one number, which replaces a huge dense layer.
+X Window [[1, 3], [2, 8]]: max pooling gives 8, average pooling gives 3.5.
+W Pooling loses exact position. That helps classification and hurts segmentation, which is why U-Net has skip connections.
+T What is pooling and why is it used? || It summarises small regions to shrink the map. This cuts computation, widens the receptive field and gives some tolerance to small shifts. It has no weights. Strided convolution is a learned alternative.
+# Average pooling on the window [[4, 0], [2, 6]].
+= 3 | 0.01 | 12/4
+> 12 / 4 = 3.
+? How many learnable parameters does a 2 × 2 max pooling layer have?
++ 0
+- 1
+- 4
+- 4 per channel
+> It only picks the largest value.
+# Two stacked 3 × 3 convolutions at stride 1. What is the receptive field (one side)?
+= 5 | 0.01 | 5
+> 1 + 2 + 2 = 5.
+? Why do segmentation networks combine pooling with skip connections?
++ To bring back the exact position of edges
+- To add more pooling parameters
+- To avoid the need for labels
+- To make the input image larger
+> Early layers still know where the edges are.
+
+@ resnet | Batch norm and ResNet
+I A residual block learns a correction and adds it to its input. If nothing needs correcting, it can simply pass the input on. That makes very deep networks trainable.
+F y=x+F(x)\;\Rightarrow\;\frac{\partial y}{\partial x}=1+F'(x)
+S In a plain network the gradient is a product of many slopes. If each is 0.8, fifty layers give $0.8^{50}\approx10^{-5}$.
+S With a skip connection each factor becomes $1+F'(x)$. The 1 gives the gradient a direct way back.
+S Batch norm: $\hat x=(x-\mu_B)/\sqrt{\sigma_B^2+\epsilon}$, then $y=\gamma\hat x+\beta$ with learned $\gamma,\beta$.
+S In training, $\mu_B$ and $\sigma_B$ come from the batch. In testing, running averages are used.
+X Batch [2, 4, 6]: mean 4, variance 8/3. The value 6 becomes 2/1.633 = 1.22.
+W Forgetting model.eval() keeps batch norm in training mode, so results change with the batch.
+T Your batch size is 2 because the scans are large. What about batch norm? || Its statistics are too noisy with two samples. Use group norm or instance norm, which do not depend on the batch, or freeze pretrained batch norm layers.
+? What problem do skip connections mainly solve?
++ Very deep networks being hard to train
+- Networks needing too much memory
+- Images having different sizes
+- Labels being noisy
+> Without them, deeper plain networks got a higher training error, so it was not overfitting.
+# Batch [1, 3]. Mean 2, variance 1. What does batch norm make of the value 3 (before γ and β)?
+= 1 | 0.01 | (3-2)/1
+> (3 - 2) / 1 = 1.
+? What does batch norm use at test time?
++ Running mean and variance from training
+- Mean and variance of the test batch
+- Mean and variance of a single image
+- No normalisation at all
+> The prediction for one image should not depend on its neighbours in the batch.
+
+@ transfer | Transfer learning
+I Start from a network that already knows edges, textures and shapes. Replace the last layer and teach it your task. With few images this beats starting from zero.
+F \theta^*=\arg\min_\theta L_{new}(\theta)\quad\text{starting from }\theta_{pretrained}
+S Early layers learn general features, late layers learn task details.
+S Small data: freeze the backbone and train only the head. Few free parameters means low variance.
+S More data: unfreeze from the top down with a smaller learning rate, for example $10^{-5}$ for the backbone and $10^{-3}$ for the head.
+S A low rate keeps the weights close to their start, which acts like a prior.
+X 500 fundus images: train the head for a few epochs, then unfreeze the last block at one tenth of the rate or less.
+W Use the same input scaling as in pretraining. A wrong mean and standard deviation quietly costs accuracy.
+T ImageNet has cats and cars. Why does it help on retinal images? || Low-level filters (edges, blobs, textures) carry over, and the start is far better than random. The gain is smaller for very different images, so a backbone pretrained on medical images may do better.
+? You have 200 labelled images. What is the safest first step?
++ Freeze the backbone, train a new head
+- Train the whole network from random weights
+- Unfreeze everything at a high learning rate
+- Remove the early layers and keep the late ones
+> Fewer free weights means less overfitting.
+? Why use a smaller learning rate for pretrained layers?
++ To avoid destroying useful features
+- To make them learn faster than the head
+- To save graphics memory
+- To avoid using a validation set
+> They are already good. You want small corrections.
+% Order a sensible fine-tuning plan.
+| Split the data by patient
+| Load pretrained weights with matching input scaling
+| Replace the final layer and train it with the backbone frozen
+| Unfreeze the upper layers at a much lower learning rate
+| Pick the best epoch on validation data
+| Report once on the test set
+> The test set is opened once, at the end.
+
+@ unet | Segmentation, Dice and IoU
+I Segmentation labels every pixel. U-Net squeezes the image to understand what is there, then expands it to say where, with skip connections carrying the fine detail across.
+F \mathrm{Dice}=\frac{2TP}{2TP+FP+FN},\qquad \mathrm{IoU}=\frac{TP}{TP+FP+FN}
+S Dice is twice the overlap divided by the sum of both areas: $2|A\cap B|/(|A|+|B|)$.
+S Since $|A|=TP+FP$ and $|B|=TP+FN$, the first formula follows.
+S Divide both by the union to connect them: $\mathrm{Dice}=\dfrac{2\,\mathrm{IoU}}{1+\mathrm{IoU}}$.
+S Dice is the same as the F1 score on pixels.
+S For training use soft Dice with probabilities: $1-\dfrac{2\sum p_ig_i+\epsilon}{\sum p_i+\sum g_i+\epsilon}$.
+X TP 80, FP 20, FN 20: Dice = 160/200 = 0.80, IoU = 80/120 = 0.67.
+W Dice is harsh on small objects. Two wrong pixels barely matter on a large one and ruin a tiny one.
+T Why not use pixel accuracy for lesions? || Lesions may cover 1% of the image, so an empty mask gets 99%. Dice ignores true negatives. Report it per lesion size, with a boundary distance as well.
+# TP = 40, FP = 10, FN = 10. What is Dice?
+= 0.8 | 0.005 | 80/100
+> 80 / (80 + 10 + 10) = 0.8.
+# IoU is 0.5. What is Dice, to 2 decimals?
+= 0.67 | 0.006 | 2*0.5/1.5
+> 2 × 0.5 / 1.5 = 0.667. Dice is never below IoU.
+? Prediction and truth are both empty. Which value should your code return for Dice?
++ 1, by handling this case on purpose
+- 0, because nothing overlaps
+- 0.5, as a neutral value
+- An error, since it cannot happen
+> The formula gives 0/0. An empty prediction on a healthy image is correct, so decide this explicitly.
+
+@ gradcam | Explaining a CNN with Grad-CAM
+I Grad-CAM shows where a network looked for one class. It weights the last feature maps by how much each one pushed the score up.
+F L^c=\mathrm{ReLU}\Bigl(\sum_k\alpha_k^cA^k\Bigr),\qquad \alpha_k^c=\frac1Z\sum_{i,j}\frac{\partial y^c}{\partial A^k_{ij}}
+S $A^k$ is feature map $k$ of the last convolutional layer.
+S The slope of the class score with respect to a map says how much that map matters. Average it to get one weight $\alpha_k$.
+S Add up the weighted maps. ReLU keeps only what speaks for the class.
+S Enlarge the small map to the image size and lay it on top.
+X Two maps with weights 0.8 and -0.3. The first one lights up the lesion, so the final heat sits there.
+W The map is coarse (often 7 × 7) and shows where, not why. A sensible heat map does not prove a correct model.
+T Grad-CAM lights up the text marker in the corner of an X-ray. What do you conclude? || The model may be using a shortcut, such as the hospital's marker. Mask it, test on data from another hospital, and check whether the label is linked to the source.
+? What does the weight of a feature map come from?
++ The average gradient of the class score
+- The average brightness of the input
+- The size of the convolution kernel
+- The number of training images
+> A larger slope means that map matters more for the class.
+? Why is ReLU applied at the end?
++ To keep only evidence in favour of the class
+- To make the picture have a higher resolution
+- To remove the need for gradients
+- To turn the values into probabilities
+> Negative values point to other classes.
+? What is a good test of whether an explanation is meaningful?
++ Randomise the weights and see if the map changes
+- Check whether the colours look convincing
+- Use a larger image for the overlay
+- Average the map over all classes
+> If a random network gives the same map, the map says nothing about what was learned.
+
+@ losses | Segmentation losses and boundary metrics
+I Cross-entropy counts pixels, Dice counts overlap, focal loss concentrates on hard pixels. Boundary metrics ask a different question: how far off is the outline?
+F FL=-(1-p_t)^\gamma\ln p_t
+S $p_t$ is the probability given to the true class. With $\gamma=0$ this is plain cross-entropy.
+S An easy pixel with $p_t=0.9$ and $\gamma=2$ is multiplied by $0.1^2=0.01$, so it nearly disappears.
+S A hard pixel with $p_t=0.1$ is multiplied by $0.9^2=0.81$ and keeps its weight.
+S Hausdorff distance: for each outline point find the nearest point on the other outline, and take the largest. HD95 takes the 95th percentile and ignores single outliers.
+S Volumes: plot difference against mean (Bland-Altman). Limits of agreement are mean difference ± 1.96 sd.
+X One stray pixel 50 pixels away: Dice hardly changes, but the Hausdorff distance becomes about 50.
+W Compute distances in millimetres using the pixel spacing, not in pixels.
+T Dice is 0.92 but the surgeon is unhappy. Why? || Dice averages over the area. The outline may be wrong in the critical place, or small lesions may be missed. Add HD95, lesion-wise recall and a volume agreement plot.
+# p_t = 0.8 and γ = 2. By what factor is the loss reduced (the weight)?
+= 0.04 | 0.001 | 0.2**2
+> (1 - 0.8)² = 0.04.
+? Lesions cover 0.5% of the pixels. Which loss is a sensible start?
++ Dice plus cross-entropy
+- Plain mean squared error
+- Unweighted pixel accuracy
+- Hinge loss on the image label
+> Dice handles the imbalance and cross-entropy keeps gradients smooth.
+? Why prefer HD95 to the plain Hausdorff distance?
++ One outlier pixel cannot dominate it
+- It is always larger and stricter
+- It needs no ground truth outline
+- It measures area instead of distance
+> The plain version is decided by the single worst point.
+
+@ detect | Object detection
+I Say what is in the image and draw a box around it. The network proposes many boxes. Then you remove the duplicates and score the rest.
+F AP=\int_0^1 p(r)\,dr,\qquad mAP=\frac1K\sum_{k}AP_k
+S A detection is correct if its IoU with an unmatched true box passes a threshold, such as 0.5.
+S Sort detections by confidence and walk down the list, computing precision and recall as you go.
+S The area under that curve is AP. Average over the classes for mAP. COCO also averages IoU thresholds from 0.50 to 0.95.
+S Non-max suppression: keep the most confident box, delete boxes that overlap it too much, repeat.
+S Anchors are template boxes. The network predicts shifts: $t_x=(x-x_a)/w_a$, $t_w=\ln(w/w_a)$.
+X Detections: hit, miss, hit, with 2 true boxes. Precision 1, 0.5, 0.67 and recall 0.5, 0.5, 1. Using the usual envelope, AP = 0.5 × 1 + 0.5 × 0.67 = 0.83.
+W NMS can delete a real neighbour in a crowd. Soft-NMS lowers the score instead.
+T One-stage or two-stage detector for a phone app? || One-stage, such as the YOLO family: one pass and fast. Two-stage (Faster R-CNN) proposes regions first, which costs time but has often been stronger on small objects. Measure on your own data and device.
+% Order non-max suppression.
+| Sort the boxes by confidence
+| Keep the most confident box
+| Delete boxes whose IoU with it is above the threshold
+| Repeat with the boxes that remain
+> The classic loop, run per class.
+# Predicted box area 100, true box area 100, overlap 60. What is the IoU, to 2 decimals?
+= 0.43 | 0.005 | 60/140
+> 60 / (100 + 100 - 60) = 0.43. At a threshold of 0.5 this counts as a miss.
+? You lower the NMS threshold from 0.7 to 0.3. What happens?
++ More overlapping boxes are deleted
+- More duplicate boxes are kept
+- The boxes become larger
+- The confidence scores go up
+> A lower limit tolerates less overlap.
+
+@ vit | Vision transformers
+I Cut the image into patches, treat each patch as a word and let every patch look at every other one. It sees the whole image from the first layer, but it has to learn that neighbours matter.
+F N=\frac{HW}{P^2},\qquad \text{attention cost}\propto N^2
+S A 224 × 224 image with 16 × 16 patches gives $14\times14=196$ tokens. Add one class token: 197.
+S Each patch has $16\cdot16\cdot3=768$ numbers, projected to the model width.
+S Attention ignores order, so position embeddings are added.
+S Halve the patch size and you get 4 times the tokens and about 16 times the attention cost.
+X At 448 × 448 with 16-pixel patches: 28 × 28 = 784 tokens, 4 times as many as at 224.
+W With little data and no pretraining, a CNN usually wins. Its built-in assumptions replace data.
+T CNN or ViT for 1,000 labelled scans? || Try a pretrained version of both. From scratch prefer the CNN, since locality and weight sharing are built in. A ViT pays off with strong pretraining and when distant regions must be compared.
+# A 256 × 256 image with 32 × 32 patches. How many patch tokens?
+= 64 | 0.01 | (256/32)**2
+> 8 × 8 = 64.
+? Which assumption is built into a CNN but not into a plain ViT?
++ Neighbouring pixels belong together
+- Images have three colour channels
+- Training needs gradient descent
+- The output is a class label
+> This inductive bias helps when data is scarce.
+? You double the number of tokens. What happens to the attention cost?
++ It grows about 4 times
+- It grows about 2 times
+- It stays the same
+- It grows about 8 times
+> Every token looks at every token: N².
+
+@ selfsup | Self-supervised and foundation models
+I Labels are expensive, images are not. Let the network solve a puzzle made from the images themselves, then fine-tune with the few labels you have.
+F L_i=-\ln\frac{e^{\,sim(z_i,z_j)/\tau}}{\sum_{k\ne i}e^{\,sim(z_i,z_k)/\tau}}
+S Contrastive learning: two altered copies of one image should have similar vectors, different images should not.
+S $sim$ is cosine similarity. The loss is a softmax that asks "which one is my partner?".
+S A small temperature $\tau$ punishes the closest wrong candidates more strongly.
+S Masked autoencoders hide most patches (75% in the original work) and learn to fill them in.
+S A foundation model is trained once on a huge collection and adapted to many tasks.
+X Random guessing among 256 candidates gives a loss of ln 256 = 5.5. Training pushes it down from there.
+W Choose alterations that keep the meaning. Changing colour is harmless for cars but may erase a sign of disease in a fundus image.
+T You have 100,000 unlabelled and 500 labelled eye images. Plan? || Start from a retinal or general foundation model, or pretrain on the unlabelled set (patient-wise split). Fine-tune with the 500. Compare with an ImageNet baseline at 10%, 50% and 100% of the labels.
+? What is the "label" in contrastive learning?
++ Which two views come from the same image
+- The diagnosis made by a doctor
+- The file name of each image
+- The brightness of each image
+> The supervision comes from the data itself.
+? What does a masked autoencoder learn to predict?
++ The hidden patches of the image
+- The class of the image
+- The order of the training set
+- The camera that took the image
+> To fill the gaps it must understand structure.
+# A contrastive task with 128 equally likely candidates. What is the loss of random guessing, to 2 decimals?
+= 4.85 | 0.02 | Math.log(128)
+> ln 128 = 4.85.
+
+@ generative | Autoencoders, VAEs and diffusion
+I An autoencoder squeezes an image into a short code and rebuilds it. A VAE makes that code smooth, so you can sample new images. Diffusion learns to remove noise step by step, starting from pure noise.
+F \ln p(x)\ge E_{q}\bigl[\ln p(x\mid z)\bigr]-KL\bigl(q(z\mid x)\,\Vert\,p(z)\bigr)
+S The true likelihood sums over all codes $z$, which is impossible, so we maximise a lower bound (the ELBO).
+S The first term rewards a good rebuild. The KL term keeps the codes close to a standard normal.
+S Sampling blocks gradients. Write $z=\mu+\sigma\epsilon$ with $\epsilon\sim N(0,1)$ and they can flow again.
+S Diffusion adds noise in steps: $x_t=\sqrt{\bar\alpha_t}\,x_0+\sqrt{1-\bar\alpha_t}\,\epsilon$. The network learns to predict $\epsilon$.
+X $\bar\alpha_t=0.64$: the image keeps a share of 0.8 and the noise gets 0.6. The squares add to 1.
+W Generated scans can invent or remove lesions. Never treat a synthetic or "enhanced" image as evidence.
+T Would you train a classifier on synthetic scans? || As a supplement for rare classes, yes, if a test on real data improves. Check for copied training patients, invented anatomy and shift. Keep validation and test sets fully real.
+? What does the KL term in a VAE do?
++ It keeps the codes close to a standard normal
+- It makes the images sharper
+- It counts the training images
+- It removes noise from the input
+> A smooth, filled code space is what makes sampling possible.
+# ᾱ = 0.36. By what factor is the original image multiplied?
+= 0.6 | 0.005 | Math.sqrt(0.36)
+> √0.36 = 0.6.
+? How can an autoencoder flag unusual scans?
++ It rebuilds unfamiliar images badly
+- It gives them a longer code
+- It refuses to process them
+- It labels them by disease
+> Trained on normal scans only, it makes large errors on the unusual ones. It works, but it is not perfect.
+
+@ features | Classic features and matching
+I Find points that can be recognised again, describe their surroundings, match them between two images and compute the transform. It needs no training data and still runs in many registration tools.
+F M=\sum_{w}\begin{bmatrix}I_x^2&I_xI_y\\I_xI_y&I_y^2\end{bmatrix},\quad R=\det M-k\,(\mathrm{tr}M)^2
+S $M$ describes how much a small window changes when it is shifted.
+S Two large eigenvalues: a corner. One large: an edge. Both small: a flat area. The score $R$ tests this without computing them.
+S SIFT finds points over several scales and describes them by gradient directions: 128 numbers.
+S A homography has 9 entries but only 8 unknowns, because scale does not matter. Each match gives 2 equations, so 4 matches are enough.
+S RANSAC: fit on a random minimal set, count the inliers, repeat, keep the best. Tries needed: $N=\dfrac{\ln(1-p)}{\ln(1-w^s)}$.
+X Half the matches are right (w = 0.5), s = 4, p = 0.99: N = ln 0.01 / ln(0.9375) ≈ 72 tries.
+W A homography assumes a flat scene or a pure rotation. The retina is curved, so wide views need a more flexible model.
+T How would you align two visits of the same eye? || Use vessel branch points or SIFT on the green channel, match them, fit an affine or quadratic model with RANSAC, then check the overlap of the vessels. Refine by intensity if needed.
+# How many point matches does a homography need at least?
+= 4 | 0.01 | 4
+> 8 unknowns, 2 equations per match.
+? In a window, both eigenvalues of M are large. What is there?
++ A corner
+- An edge
+- A flat area
+- Pure darkness
+> The image changes whichever way you move.
+? Why use RANSAC instead of a least-squares fit on all matches?
++ Wrong matches would ruin the fit
+- It always uses every match
+- It needs no matches at all
+- It gives the same result every run
+> A few bad matches can pull a least-squares fit far away.

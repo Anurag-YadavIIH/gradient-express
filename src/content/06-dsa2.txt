@@ -1,0 +1,302 @@
+@ linked | Linked lists
+I Each node knows only the next one. Inserting is cheap, finding is slow. Most problems are about moving pointers without losing the rest of the list.
+F \text{fast}-\text{slow}\equiv 0 \pmod{L}
+S Array: jump to item $i$ in $O(1)$, insert in the middle in $O(n)$. Linked list: the opposite, once you hold the node.
+S To reverse, save the next node before you change the arrow.
+S Cycle check: one pointer moves 1 step, the other 2. Inside a loop of length $L$ the gap changes by 1 each step.
+S So the gap must reach 0 within $L$ steps, and they meet.
+X 1 → 2 → 3 reversed: 1 → None, 2 → 1, 3 → 2. The new head is 3.
+W A dummy node before the head removes most special cases.
+T Find the middle of a linked list in one pass. How? || Slow moves 1, fast moves 2. When fast reaches the end, slow is in the middle. O(1) memory.
+% Reverse a linked list.
+| def reverse(head):
+|     prev = None
+|     while head:
+|         nxt = head.next
+|         head.next = prev
+|         prev = head
+|         head = nxt
+|     return prev
+> Save next, turn the arrow, move both pointers.
+? What is the cost of reaching item number 500 in a singly linked list?
++ O(n)
+- O(1)
+- O(log n)
+- O(n log n)
+> You must walk there from the head.
+? Fast and slow pointers never meet and fast reaches None. What do you know?
++ The list has no cycle
+- The list is sorted
+- The list has an odd length
+- The list is empty
+> A list with an end cannot have a loop.
+
+@ recursion | Recursion
+I Solve a problem by solving a smaller copy of it. You need a base case that stops and a step that gets closer to it.
+F T(n)=T(n-1)+T(n-2)+1\approx O(1.618^n)
+S Every call waits on the call stack, so depth costs memory.
+S Plain Fibonacci calls itself twice and repeats the same work again and again. The count grows like $1.618^n$.
+S Store each result (memoisation). There are only $n$ different inputs, so the work drops to $O(n)$.
+S To read a recursion, trust the smaller call. Check only the base case and one step.
+X fact(4) = 4 × fact(3) = 4 × 3 × 2 × 1 = 24.
+W Python stops at about 1,000 nested calls by default. Use a loop or an explicit stack for deep inputs.
+T How do you turn a slow recursion into a fast one? || Check whether the same inputs repeat. If so, cache them (functools.lru_cache) or fill a table from the bottom. State the number of distinct inputs times the work per input.
+# f(n) = 2 + f(n - 1) and f(0) = 0. What is f(5)?
+= 10 | 0.01 | 10
+> Five steps of 2.
+? What is wrong with def f(n): return n + f(n - 1)?
++ It has no base case
+- It returns the wrong type
+- It uses too few arguments
+- It never calls itself
+> Without a stop it recurses until the stack overflows.
+% Fibonacci with memory.
+| def fib(n, memo={}):
+|     if n < 2:
+|         return n
+|     if n not in memo:
+|         memo[n] = fib(n - 1, memo) + fib(n - 2, memo)
+|     return memo[n]
+> Base case first, compute once, then reuse.
+
+@ treedfs | Trees: depth first
+I Most tree questions become simple once you ask: if I had the answers for the left and right subtrees, how would I combine them?
+F \mathrm{height}(v)=1+\max(\mathrm{height}(L),\mathrm{height}(R))
+S An empty tree has height 0. That is the base case.
+S Every node is visited once, so the time is $O(n)$. Memory is the height $h$ for the call stack.
+S A full tree with $h$ levels holds $1+2+4+\dots=2^h-1$ nodes, so a balanced tree has $h\approx\log_2n$.
+S Preorder: node, left, right. Inorder: left, node, right. Postorder: left, right, node.
+X Root 1 with children 2 and 3. Preorder 1 2 3, inorder 2 1 3, postorder 2 3 1.
+W A tree can degrade into a line. Then h = n and recursion may overflow.
+T How do you check whether a tree is balanced in O(n)? || Return the height from each subtree, and a special value such as -1 when it is unbalanced. One postorder pass, instead of recomputing heights at every node.
+# How many nodes does a full binary tree with 5 levels have?
+= 31 | 0.01 | 2**5-1
+> 2⁵ - 1 = 31.
+% Maximum depth of a tree.
+| def depth(node):
+|     if node is None:
+|         return 0
+|     left, right = depth(node.left), depth(node.right)
+|     return 1 + max(left, right)
+> Solve both sides, then combine.
+? Which traversal visits the children before the parent?
++ Postorder
+- Preorder
+- Inorder
+- Level order
+> Use it when the parent needs results from its children, such as folder sizes.
+
+@ treebfs | BFS and search trees
+I Breadth-first search visits a tree level by level with a queue. A binary search tree keeps smaller values on the left and larger ones on the right.
+F \text{left subtree}<\text{node}<\text{right subtree}
+S BFS: take a node from the front of the queue and add its children at the back.
+S Record the queue length first. That many nodes form the current level.
+S In a BST every comparison skips one side, so search costs $O(h)$: $\log_2n$ if balanced, $n$ if it is a line.
+S Inorder traversal of a BST gives sorted order.
+S To validate a BST, pass down the allowed range (low, high). Comparing only with the parent is not enough.
+X Insert 5, 3, 8, 4. 3 goes left of 5, 8 goes right, 4 goes left and then right of 3.
+W Inserting already sorted data into a plain BST gives a line.
+T Find the lowest common ancestor in a BST. || Start at the root. If both values are smaller go left, if both are larger go right. Otherwise this node splits them, so it is the answer. O(h) time.
+? You read a BST inorder. What do you get?
++ The values in ascending order
+- The values in insertion order
+- The values level by level
+- The values in random order
+> Left, node, right follows the ordering rule.
+? BFS uses which structure?
++ Queue
+- Stack
+- Heap
+- Set only
+> First in, first out keeps the levels in order.
+% Level order traversal.
+| def levels(root):
+|     out, q = [], deque([root] if root else [])
+|     while q:
+|         level = []
+|         for _ in range(len(q)):
+|             n = q.popleft(); level.append(n.val)
+|             q.extend(c for c in (n.left, n.right) if c)
+|         out.append(level)
+|     return out
+> The for loop handles exactly one level.
+
+@ heap | Heaps and top K
+I A heap keeps the smallest item on top and does not care about the rest. It is perfect for "give me the best few" while data keeps arriving.
+F \mathrm{parent}(i)=\left\lfloor\tfrac{i-1}{2}\right\rfloor,\quad \mathrm{children}(i)=2i+1,\ 2i+2
+S The heap is a full tree stored in an array, so its height is $\log_2n$.
+S Push: add at the end and swap upwards. Pop: move the last item to the top and swap downwards. Both cost $O(\log n)$.
+S Building a heap from $n$ items costs $O(n)$, since most nodes sit near the bottom and move little.
+S Top $K$ largest: keep a min-heap of size $K$. The smallest of the best sits on top, ready to be replaced. Total $O(n\log K)$.
+X Top 2 of 5, 1, 9, 7: heap {5}, {1, 5}, then 9 replaces 1, then 7 replaces 5. Result {7, 9}.
+W Python's heapq is a min-heap. Push negative values for a max-heap.
+T Where does top K appear in a RAG system? || Finding the K nearest vectors. Exact search keeps a size-K heap over all distances. With millions of vectors you use an approximate index such as HNSW.
+? You want the 10 largest of a billion numbers. What is best?
++ A min-heap of size 10
+- A max-heap of all numbers
+- A full sort in descending order
+- A hash map of all numbers
+> Memory stays at 10 items and each number costs at most log 10.
+# In a heap stored from index 0, what is the parent of index 9?
+= 4 | 0.01 | Math.floor((9-1)/2)
+> (9 - 1) // 2 = 4.
+% Kth largest item.
+| def kth_largest(nums, k):
+|     heap = []
+|     for x in nums:
+|         heapq.heappush(heap, x)
+|         if len(heap) > k:
+|             heapq.heappop(heap)
+|     return heap[0]
+> Push, trim to size k, and the top is the answer.
+
+@ graphs | Graphs and grids
+I A graph is dots and links. A grid is a graph too: each cell links to its neighbours. Mark what you have visited, or you will walk in circles.
+F O(V+E)
+S An adjacency list stores the neighbours of each node: $O(V+E)$ memory. A matrix needs $O(V^2)$.
+S DFS and BFS visit each node once and look at each edge once or twice.
+S BFS reaches nodes in order of distance, so the first visit is the shortest path when all steps cost the same.
+S Connected components: start a search from every unvisited cell. The number of starts is the number of islands.
+S With different positive costs use Dijkstra: always expand the cheapest known node.
+X Grid 110 / 010 / 001. With 4 neighbours there are 2 islands. With 8 neighbours there is 1.
+W Mark a cell when you add it to the queue, not when you take it out. Otherwise it gets queued many times.
+T A segmentation mask has specks. How do you keep only the largest region? || Label connected components, count the pixels in each and keep the largest. Say whether you use 4 or 8 neighbours. O(pixels) time.
+? Shortest path in a maze where each step costs 1. Which search?
++ BFS
+- DFS
+- Binary search
+- Topological sort
+> BFS explores by distance.
+? A graph has 1,000 nodes and 3,000 links. Which storage saves memory?
++ Adjacency list
+- Adjacency matrix
+- Both use the same
+- A sorted array of nodes
+> The matrix has a million cells, almost all empty.
+% Count islands.
+| def islands(g):
+|     count = 0
+|     for r in range(len(g)):
+|         for c in range(len(g[0])):
+|             if g[r][c] == 1:
+|                 count += 1
+|                 flood(g, r, c)
+|     return count
+> Each new piece of land adds one, then you sink the whole island.
+
+@ topo | Topological sort
+I Some tasks must come before others. A topological order lists every task after all the things it depends on. It exists only if there is no circular dependency.
+F \sum_v \mathrm{indegree}(v)=E
+S The in-degree of a task is the number of things it still waits for.
+S Start with every task that waits for nothing.
+S Take one, then subtract 1 from each task that depends on it. Any that reach 0 are ready.
+S If tasks remain but none is ready, they wait for each other: a cycle.
+S Each node and link is handled once, so $O(V+E)$.
+X A before B, A before C, B and C before D. Orders A B C D and A C B D are both valid.
+W A graph can have many correct orders. Do not test for one exact answer.
+T Where do you meet topological order in machine learning? || Pipelines (Airflow, DVC) run steps after their inputs. Automatic differentiation goes through the computation graph in reverse topological order.
+? You run the algorithm on 6 tasks and only 4 come out. What does it mean?
++ There is a cycle
+- Two tasks are duplicates
+- The graph is not connected
+- The order is not unique
+> The other two wait for each other, directly or not.
+? Dress in order: socks before shoes, trousers before shoes. Which order fails?
++ Socks, shoes, trousers
+- Socks, trousers, shoes
+- Trousers, socks, shoes
+- All three of them work
+> Trousers must come before shoes.
+% Kahn's algorithm.
+| Count how many tasks each task waits for
+| Put every task with count 0 in a queue
+| Take a task from the queue and add it to the order
+| Subtract 1 from each task that depends on it
+| Queue any task whose count reaches 0
+| If the order is shorter than the task list, report a cycle
+> Ready tasks first, then release the ones that waited.
+
+@ backtrack | Backtracking
+I Build an answer one choice at a time. If a choice cannot work, undo it and try the next. It is depth-first search over decisions.
+F \text{subsets}=2^n,\qquad \text{orders}=n!
+S Each item is either in or out, so there are $2\times2\times\dots=2^n$ subsets.
+S For orders there are $n$ choices, then $n-1$, and so on: $n!$.
+S The pattern is choose, explore, un-choose.
+S Pruning cuts a branch as soon as it cannot lead to an answer. That is what makes it usable.
+X Subsets of {1, 2}: {}, {1}, {2}, {1, 2}. That is 2² = 4.
+W Save a copy of the path. If you save the list itself, later changes will alter your answers.
+T When is backtracking too slow, and what then? || When n is above about 20 to 25 for subsets. Look for overlapping subproblems (dynamic programming), a greedy rule, or accept an approximate answer.
+# How many subsets does a set of 6 items have?
+= 64 | 0.01 | 2**6
+> 2⁶ = 64.
+# In how many orders can 5 people stand in a queue?
+= 120 | 0.01 | 120
+> 5! = 120.
+% Generate all subsets.
+| def subsets(nums):
+|     out, path = [], []
+|     def go(i):
+|         if i == len(nums):
+|             out.append(path[:])
+|             return
+|         go(i + 1)
+|         path.append(nums[i])
+|         go(i + 1)
+|         path.pop()
+|     go(0)
+|     return out
+> Skip the item, then take it, then undo.
+
+@ dp | Dynamic programming
+I When the same small problems keep coming back, solve each once and store it. The hard part is saying in words what one cell of the table means.
+F dp[i]=\max(dp[i-1],\ dp[i-2]+a_i)
+S Define the state: $dp[i]$ is the best total from the first $i$ houses.
+S List the last choice: skip house $i$ (keep $dp[i-1]$) or rob it (add $a_i$ to $dp[i-2]$).
+S Set the base cases and the order in which to fill the table.
+S Cost = number of states × work per state. Here $O(n)$.
+S Only the last two values are needed, so memory can drop to $O(1)$.
+X Houses 2, 7, 9, 3, 1: best totals 2, 7, 11, 11, 12. The answer is 12.
+W Greedy is not DP. With coins 1, 3, 4 and amount 6, greedy gives 4+1+1, but 3+3 is better.
+T How do you spot a DP problem? || It asks for a count, a best value or yes/no over many choices, and the same subproblems return. Write the plain recursion first, then cache it, then turn it into a table if needed.
+# You can climb 1 or 2 steps at a time. How many ways are there to climb 5 steps?
+= 8 | 0.01 | 8
+> 1, 2, 3, 5, 8: each count is the sum of the two before it.
+# Coins 1, 3, 4. What is the fewest number of coins for 6?
+= 2 | 0.01 | 2
+> 3 + 3.
+% Fewest coins for an amount.
+| def coins(cs, amount):
+|     dp = [0] + [float('inf')] * amount
+|     for a in range(1, amount + 1):
+|         for c in cs:
+|             if c <= a:
+|                 dp[a] = min(dp[a], dp[a - c] + 1)
+|     return dp[amount] if dp[amount] < float('inf') else -1
+> dp[a] is the fewest coins for amount a.
+
+@ greedy | Greedy, tries and caches
+I Greedy takes the best-looking step each time. A trie stores words letter by letter so shared beginnings are stored once. An LRU cache throws out whatever was used longest ago.
+F best_i=\max(a_i,\ best_{i-1}+a_i)
+S Kadane's rule: the best stretch ending at $i$ either extends the previous one or starts fresh.
+S If $best_{i-1}$ is negative it can only hurt, so drop it. The answer is the largest $best_i$.
+S Greedy needs a proof. Usually: take any best answer, swap in the greedy choice, and show it gets no worse.
+S A trie finds a word of length $L$ in $O(L)$, however many words it holds.
+S LRU: a hash map finds the node in $O(1)$ and a doubly linked list moves it to the front in $O(1)$.
+X [-2, 1, -3, 4, -1, 2, 1]: best endings -2, 1, -2, 4, 3, 5, 6. The answer is 6.
+W If all numbers are negative, the answer is the largest one, not 0.
+T Why does an LRU cache need two structures? || The map gives instant lookup but no order. The list keeps the order but searches slowly. Together both get and put are O(1). In Python, OrderedDict has both.
+# Largest sum of a stretch in [3, -5, 4, 2, -1, 3].
+= 8 | 0.01 | 4+2-1+3
+> 4 + 2 - 1 + 3 = 8.
+? You want autocomplete for the letters typed so far. Which structure fits?
++ Trie
+- Min-heap
+- Stack
+- Hash set of words
+> Walk down the typed letters and collect what lies below.
+? A cache of size 2 gets: put A, put B, get A, put C. Who is thrown out (LRU)?
++ B
+- A
+- C
+- Nobody
+> Reading A made it recent, so B is the oldest.
