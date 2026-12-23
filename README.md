@@ -57,6 +57,8 @@ npm test
 npm run build
 ```
 
+The live site updates by itself: every push to `main` is built and published by Vercel.
+
 To put your own copy online, import the repository in Vercel. The settings are in `vercel.json`.
 
 ## Repository map
