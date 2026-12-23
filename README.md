@@ -2,6 +2,8 @@
 
 A free, mobile-first game for learning AI/ML, medical imaging, maths and DSA, one short stop at a time.
 
+**Play it: [gradient-express.vercel.app](https://gradient-express.vercel.app)**
+
 ## At a glance
 
 - **What:** a web game set on a railway. Each subject is a line, each topic is a stop, and exams are ticket checks.
