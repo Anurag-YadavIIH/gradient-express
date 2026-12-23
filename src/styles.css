@@ -48,6 +48,8 @@ button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Full-width bands use 50vw, which counts the scrollbar. Clip the few extra pixels. */
+#root { overflow-x: clip; }
 .page { max-width: 640px; margin: 0 auto; padding: 16px 18px 40px; }
 .hint { color: var(--soft); font-size: 15px; }
 .link { background: none; border: 0; padding: 10px 4px; text-decoration: underline; text-underline-offset: 3px; color: var(--soft); }
