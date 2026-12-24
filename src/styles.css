@@ -224,6 +224,30 @@ textarea::placeholder { color: var(--soft); }
 .danger { display: grid; gap: 8px; justify-items: start; }
 .about { margin-top: 32px; display: grid; gap: 8px; color: var(--soft); font-size: 15px; }
 
+/* Account */
+.login .platform { padding-top: 40px; }
+.login .hint a { color: inherit; }
+.privacy h2 { font-size: 24px; margin: 22px 0 4px; }
+.profile label { display: grid; gap: 4px; margin-top: 12px; font-weight: 600; }
+.profile input { width: 100%; padding: 11px 14px; border: 2px solid var(--rule); border-radius: 6px; background: var(--sky); font-weight: 400; }
+.profile .hint { margin: 10px 0; overflow-wrap: anywhere; }
+.profile-top { display: flex; align-items: center; gap: 14px; }
+.profile-top img { border-radius: 50%; border: 3px solid var(--mark); }
+.profile-top h2, .profile-top .hint { margin: 0; }
+.totals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 18px 0 22px; }
+.totals div { display: flex; flex-direction: column-reverse; }
+.totals dd { font: 700 34px/1.1 var(--head); }
+.totals dt { font-size: 15px; color: var(--soft); }
+.admin-tools .find { margin: 0 0 10px; }
+.table-wrap { overflow-x: auto; background: var(--paper); border-radius: 6px; margin: 16px 0; }
+.players { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.players th, .players td { padding: 10px 14px; text-align: right; white-space: nowrap; }
+.players th:first-child { text-align: left; }
+.players tbody tr { border-top: 1px solid var(--rule); }
+.players thead th { font-size: 14px; color: var(--soft); }
+.players th b, .players th small { display: block; }
+.players th small { font-weight: 400; color: var(--soft); max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+
 /* Study material */
 .sources { list-style: none; padding: 0; display: grid; gap: 8px; }
 .source { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; height: 100%; background: var(--paper); border: 2px solid var(--rule); border-radius: 6px; padding: 10px 14px; text-decoration: none; }
@@ -339,7 +363,10 @@ textarea::placeholder { color: var(--soft); }
   .platform-floor .btn { width: 320px; }
   .platform-floor { text-align: center; }
   .today { grid-template-columns: repeat(3, 1fr); }
-  .page.study { max-width: 1000px; }
+  .page.study, .page.admin { max-width: 1000px; }
+  .totals { grid-template-columns: repeat(4, 1fr); }
+  .admin-tools { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+  .admin-tools .find { margin: 0; }
   .sources { grid-template-columns: 1fr 1fr; }
   .network { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
   .network li:nth-child(2) { border-top: 0; }

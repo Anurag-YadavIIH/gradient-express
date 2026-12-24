@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
 import { parseLessons, type Stop } from '../src/parse.js'
 
 /**
@@ -21,6 +22,18 @@ function findStop(id: unknown): Stop | undefined {
     stops = new Map(files.flatMap((f) => parseLessons(readFileSync(join(dir, f), 'utf8'))).map((s) => [s.id, s]))
   }
   return typeof id === 'string' ? stops.get(id) : undefined
+}
+
+let keys: JWTVerifyGetKey | undefined
+/** The signed-in player, or nothing when the token is missing, old or not from this project. */
+export async function playerOf(request: Request, project: string, getKey?: JWTVerifyGetKey): Promise<string | undefined> {
+  const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
+  if (!token) return
+  keys ??= createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'))
+  try {
+    const { payload } = await jwtVerify(token, getKey ?? keys, { algorithms: ['RS256'], issuer: `https://securetoken.google.com/${project}`, audience: project })
+    return payload.sub || undefined
+  } catch { return }
 }
 
 // A first brake only: each server copy counts on its own. Groq's own limits are the hard stop.
@@ -73,6 +86,15 @@ export async function POST(request: Request) {
   const origin = request.headers.get('origin')
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get('host')) return reply(403, { error: 'Ask from inside the game.' })
 
+  // With accounts switched on, only signed-in players can use the tutor.
+  const config = process.env.VITE_FIREBASE_CONFIG
+  let who = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown'
+  if (config) {
+    const player = await playerOf(request, JSON.parse(config).projectId)
+    if (!player) return reply(401, { error: 'Sign in again to ask the tutor.' })
+    who = player
+  }
+
   const text = await request.text()
   if (text.length > 20_000) return reply(413, { error: 'That is too long. Try a shorter question.' })
   let body: { stop?: unknown; turns?: unknown } | null
@@ -81,7 +103,6 @@ export async function POST(request: Request) {
   const turns = readTurns(body?.turns)
   if (!stop || !turns) return reply(400, { error: `Write a question of up to ${MAX_QUESTION} letters.` })
 
-  const who = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown'
   if (tooMany(who)) return reply(429, { error: 'You asked a lot in a short time. Take a sip of chai and try again later.' })
 
   const messages = [{ role: 'system', content: rules(stop) }, ...turns.map((t) => ({ role: t.role, content: t.text }))]

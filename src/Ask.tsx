@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { idToken } from './account'
 import { Rich } from './Rich'
 import { blocks, inline } from './answer'
 
@@ -39,7 +40,8 @@ export function Ask({ stop }: { stop: string }) {
     setTurns(next); setText(''); setError(''); setWaiting(true)
     let answer = '', problem = 'You seem to be offline. Try again when you are connected.'
     try {
-      const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stop, turns: next.slice(-5) }) })
+      const token = await idToken()
+      const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify({ stop, turns: next.slice(-5) }) })
       const x = await r.json().catch(() => ({}))
       answer = r.ok ? x.answer ?? '' : ''
       problem = x.error ?? 'The tutor did not answer. Try again.'

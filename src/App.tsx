@@ -1,5 +1,7 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { findLine, findStop, isTrack, type TrackId } from './content'
+import { useAccount } from './account'
+import { Login, Privacy } from './pages/Login'
 import { Chooser, Home, LinePage } from './pages/Home'
 import { update, useProgress } from './store'
 import { useRoute } from './ui'
@@ -11,6 +13,7 @@ const Mock = lazy(() => exams().then((m) => ({ default: m.Mock })))
 const Revise = lazy(() => exams().then((m) => ({ default: m.Revise })))
 const LineExam = lazy(() => exams().then((m) => ({ default: m.LineExam })))
 const Me = lazy(() => import('./pages/Me').then((m) => ({ default: m.Me })))
+const Admin = lazy(() => import('./pages/Admin').then((m) => ({ default: m.Admin })))
 const Study = lazy(() => import('./pages/Study').then((m) => ({ default: m.Study })))
 const Play = lazy(() => import('./games/Play'))
 
@@ -41,6 +44,7 @@ function Screen({ route: [page = '', id = ''], track }: { route: string[]; track
   if (page === 'play') return <Play id={id} track={track ?? 'ai'} />
   if (page === 'revise') return <Revise track={track ?? 'ai'} />
   if (page === 'me') return <Me />
+  if (page === 'admin') return <Admin />
   return track ? <Home track={track} /> : <Chooser />
 }
 
@@ -62,10 +66,14 @@ class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
 
 export function App() {
   const route = useRoute()
+  const { status } = useAccount()
   const saved = useProgress().track
   const here = routeTrack(route)
   useEffect(() => { if (here && here !== saved) update(() => ({ track: here })) }, [here, saved])
-  const tab = { mock: 'daily', line: '', stop: '', exam: '', ai: '', dsa: '' }[route[0]] ?? route[0] ?? ''
+  if (route[0] === 'privacy') return <Privacy />
+  if (status === 'loading') return <main className="page"><p className="hint" role="status">Loading</p></main>
+  if (status === 'out') return <Login />
+  const tab = { mock: 'daily', line: '', stop: '', exam: '', ai: '', dsa: '', admin: 'me' }[route[0]] ?? route[0] ?? ''
   return (
     <>
       <nav className="tabs" aria-label="Main">

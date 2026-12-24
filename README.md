@@ -30,7 +30,7 @@ You open a stop and read one idea. The formula behind it opens line by line, so 
 - **Revision:** a missed question returns until you get it right three times, 1 and 3 days apart.
 - **Works offline** after the first visit.
 
-There is no account. Points and notes stay in your browser. Only a question you type in Ask a doubt leaves it: it goes to Groq, an AI service, to be answered.
+Players sign in with Google. Their name, email, progress and notes are saved in Firebase, and the owner of the site can see them on a private page. Players can delete their account and data at any time. A question typed in Ask a doubt goes to Groq, an AI service, to be answered. The site explains this on its [privacy page](https://gradient-express.vercel.app/#/privacy).
 
 ## Why you can trust the answers
 
@@ -67,11 +67,23 @@ To put your own copy online, import the repository in Vercel. The settings are i
 
 The tutor is optional. Add a [Groq](https://console.groq.com) key as `GROQ_API_KEY` under Environment Variables in the Vercel project, then deploy again. Without it the box stays hidden. `npm run dev` runs the game without the tutor.
 
+### Accounts
+
+Accounts are off until you add a Firebase project, and then sign-in is required.
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com) and add a web app to it.
+2. Under Authentication, enable Google as a sign-in method and add your site to the authorized domains.
+3. Create a Firestore database in production mode and paste in the rules from [firestore.rules](firestore.rules).
+4. In Vercel, add the web app's config as `VITE_FIREBASE_CONFIG`, as one line of JSON with double quotes, then deploy again. This config is public by design. The rules protect the data.
+5. Sign in to your site once. In Firestore, create a collection `admins` with an empty document named after your user id from the Authentication page. The Me page then shows you all players.
+
 ## Repository map
 
 | Path | What it holds |
 |---|---|
 | `src/content` | All lessons and questions |
+| `src/account` | Google sign-in, and saving progress to the account |
+| `firestore.rules` | Who may read and write what in the database |
 | `src/pages` | Map, lesson, exam, revision and profile screens |
 | `src/games` | The eight labs |
 | `src/study.txt` | Video and notes links for each stop |
@@ -82,7 +94,6 @@ The tutor is optional. Add a [Groq](https://console.groq.com) key as `GROQ_API_K
 
 ## Status and limitations
 
-- Progress does not move between devices, because there are no accounts.
 - There is no shared leaderboard.
 - The tutor shares one free daily limit between all players. When it is used up, it says so and the lessons go on working.
 - Everything is in English.

@@ -148,7 +148,7 @@ export function NoteBox({ id }: { id: string }) {
             return { notes }
           })} />
       </label>
-      <p className="hint">Saved on this device. All your notes are under Me.</p>
+      <p className="hint">All your notes are under Me.</p>
     </section>
   )
 }

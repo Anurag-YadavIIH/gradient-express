@@ -1,29 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { findQuestion, type TrackId } from './content'
-
-/** Progress lives only in this browser. There is no account and none of it is sent anywhere. */
-export interface Progress {
-  xp: number
-  stars: Record<string, number>
-  exams: Record<string, number>
-  games: Record<string, number>
-  daily: Record<string, { marks: string; seconds: number }>
-  /** Wrong answers waiting for revision: box 0 to 2, due as a day string. */
-  review: Record<string, { box: number; due: string }>
-  notes: Record<string, string>
-  streak: number
-  lastDay: string
-  bestCombo: number
-  sound: boolean
-  /** The course opened last. Not set until the player chooses one. */
-  track?: TrackId
-}
+import { empty, stamp, type Progress } from './progress'
+export type { Progress } from './progress'
 
 const KEY = 'gradient-express-v1'
-const empty: Progress = {
-  xp: 0, stars: {}, exams: {}, games: {}, daily: {}, review: {}, notes: {},
-  streak: 0, lastDay: '', bestCombo: 0, sound: true,
-}
 
 function load(): Progress {
   try {
@@ -37,16 +17,26 @@ function load(): Progress {
 let state = load()
 const listeners = new Set<() => void>()
 
-export function update(change: (p: Progress) => Partial<Progress>) {
-  state = { ...state, ...change(state) }
+/** Replaces everything, for example after syncing with the account. */
+export function replaceProgress(next: Progress) {
+  state = next
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* private mode: keep playing without saving */ }
   listeners.forEach((l) => l())
+}
+
+export function update(change: (p: Progress) => Partial<Progress>) {
+  replaceProgress(stamp(state, { ...state, ...change(state) }))
+}
+
+export function onProgress(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
 }
 
 export const getProgress = () => state
 
 export function useProgress(): Progress {
-  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
+  return useSyncExternalStore(onProgress, () => state)
 }
 
 export function dayKey(offset = 0): string {
@@ -96,8 +86,5 @@ export function travelClass(xp: number) {
   return { name: classes[i][1], from: classes[i][0], next: next?.[1], at: next?.[0] }
 }
 
-export function resetProgress() {
-  state = { ...empty }
-  try { localStorage.removeItem(KEY) } catch { /* nothing to remove */ }
-  listeners.forEach((l) => l())
-}
+/** Starts over. The new epoch makes the empty copy win over older ones on other devices. */
+export const resetProgress = () => replaceProgress({ ...empty, owner: state.owner, track: state.track, profile: state.profile, epoch: Date.now() })

@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { deleteAccount, signOut, useAccount } from '../account'
 import { allStops, findStop, lines, tracks, trackStops } from '../content'
-import { liveStreak, resetProgress, travelClass, update, useProgress } from '../store'
+import { liveStreak, resetProgress, travelClass, update, useProgress, type Progress } from '../store'
 
 const REPO = 'https://github.com/Anurag-YadavIIH/gradient-express'
 
@@ -11,7 +12,43 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+/** Name, goal and the account buttons. Hidden on a copy of the site without accounts. */
+function Profile() {
+  const { player, admin, saved } = useAccount()
+  const p = useProgress()
+  const [ask, setAsk] = useState(false)
+  const [problem, setProblem] = useState('')
+  if (!player) return null
+  const set = (change: Progress['profile']) => update((s) => ({ profile: { ...s.profile, ...change } }))
+  const run = async (job: () => Promise<unknown>, message: string) => {
+    setProblem('')
+    try { if ((await job()) === false) setProblem(message) } catch { setProblem(message) }
+  }
+  return (
+    <section className="card profile">
+      <div className="profile-top">
+        {player.photo && <img src={player.photo} alt="" width="64" height="64" referrerPolicy="no-referrer" />}
+        <div><h2>{p.profile.name || player.name || 'Your profile'}</h2><p className="hint">{player.email}</p></div>
+      </div>
+      <label>Name<input maxLength={80} value={p.profile.name ?? player.name} onChange={(e) => set({ name: e.target.value })} /></label>
+      <label>What are you preparing for?<input maxLength={120} value={p.profile.goal ?? ''} placeholder="For example, ML engineer interviews" onChange={(e) => set({ goal: e.target.value })} /></label>
+      <p className="hint" role="status">{saved === 'no' ? 'Not saved to your account yet. It will try again when you are online.' : saved === 'saving' ? 'Saving' : 'Saved to your account'}</p>
+      <div className="row">
+        {admin && <a className="btn btn-main" href="#/admin">See all players</a>}
+        <button className="btn btn-quiet" onClick={() => run(signOut, 'Your last changes are not saved yet, so you are still signed in. Check your connection and try again.')}>Sign out</button>
+      </div>
+      {ask
+        ? <p className="danger">This removes your account, progress and notes for good. Google will ask you to sign in once more.
+            <button className="btn btn-quiet" onClick={() => run(deleteAccount, 'Your account was not deleted. Try again.')}>Delete my account</button>
+            <button className="link" onClick={() => setAsk(false)}>Keep it</button></p>
+        : <button className="link" onClick={() => setAsk(true)}>Delete my account</button>}
+      {problem && <p className="say-bad" role="alert">{problem}</p>}
+    </section>
+  )
+}
+
 export function Me() {
+  const { status } = useAccount()
   const p = useProgress()
   const [sure, setSure] = useState(false)
   const rank = travelClass(p.xp)
@@ -20,6 +57,7 @@ export function Me() {
 
   return (
     <main className="page">
+      <Profile />
       <div className="ticket">
         <p className="ticket-line">Season pass</p>
         <h1>{rank.name}</h1>
@@ -58,13 +96,15 @@ export function Me() {
       <h2 className="section-title">Settings</h2>
       <label className="switch"><input type="checkbox" checked={p.sound} onChange={(e) => update(() => ({ sound: e.target.checked }))} /><span>Sound</span></label>
       {sure
-        ? <p className="danger">This deletes your points, stars and notes on this device.
+        ? <p className="danger">This deletes your points, stars and notes{status === 'in' ? ' on every device' : ' on this device'}.
             <button className="btn btn-quiet" onClick={() => { resetProgress(); setSure(false) }}>Delete everything</button>
             <button className="link" onClick={() => setSure(false)}>Keep it</button></p>
         : <button className="link" onClick={() => setSure(true)}>Start over</button>}
 
       <footer className="about">
-        <p>Your progress stays in this browser. There is no account and no tracking. Only a question you type in Ask a doubt leaves it, to be answered by an AI service.</p>
+        {status === 'in'
+          ? <p>Your progress and notes are saved to your account, and the owner of this site can see them. <a href="#/privacy">How your data is used</a></p>
+          : <p>Your progress stays in this browser. Only a question you type in Ask a doubt leaves it, to be answered by an AI service.</p>}
         <p>These lessons are for study. They are not medical or legal advice.</p>
         <p>Made by <a href="https://github.com/Anurag-YadavIIH">Anurag Yadav</a>. Found a mistake? <a href={`${REPO}/issues`}>Report it on GitHub</a>.</p>
       </footer>

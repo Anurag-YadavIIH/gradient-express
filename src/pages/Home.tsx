@@ -12,7 +12,7 @@ export function Chooser() {
     <main className="page">
       <p className="platform-name">Gradient Express</p>
       <h1 className="lesson-title">What do you want to study?</h1>
-      <p className="lesson-idea">Two separate courses. Take one or both, and switch at any time. Free, no sign-up.</p>
+      <p className="lesson-idea">Two separate courses. Take one or both, and switch at any time.</p>
       <ul className="gates">
         {tracks.map((t) => (
           <li key={t.id}>
