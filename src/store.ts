@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { findQuestion, type TrackId } from './content'
 
-/** Progress lives only in this browser. There is no account and nothing is sent anywhere. */
+/** Progress lives only in this browser. There is no account and none of it is sent anywhere. */
 export interface Progress {
   xp: number
   stars: Record<string, number>

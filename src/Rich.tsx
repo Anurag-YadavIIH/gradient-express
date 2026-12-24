@@ -5,7 +5,7 @@ import { memo, useMemo } from 'react'
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const tex = (s: string, displayMode: boolean) => katex.renderToString(s, { throwOnError: false, displayMode })
 
-/** Lesson text with $inline maths$. The text comes from our own files, never from users. */
+/** Lesson text with $inline maths$. Everything outside the maths is escaped, and KaTeX runs without trust, so tutor answers are safe too. */
 export const Rich = memo(function Rich({ text, className }: { text: string; className?: string }) {
   const html = useMemo(
     () => text.split('$').map((part, i) => (i % 2 ? tex(part, false) : escape(part))).join(''),

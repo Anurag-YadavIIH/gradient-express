@@ -64,7 +64,7 @@ export function Me() {
         : <button className="link" onClick={() => setSure(true)}>Start over</button>}
 
       <footer className="about">
-        <p>Your progress stays in this browser. There is no account and no tracking.</p>
+        <p>Your progress stays in this browser. There is no account and no tracking. Only a question you type in Ask a doubt leaves it, to be answered by an AI service.</p>
         <p>These lessons are for study. They are not medical or legal advice.</p>
         <p>Made by <a href="https://github.com/Anurag-YadavIIH">Anurag Yadav</a>. Found a mistake? <a href={`${REPO}/issues`}>Report it on GitHub</a>.</p>
       </footer>

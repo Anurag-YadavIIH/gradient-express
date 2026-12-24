@@ -242,6 +242,18 @@ textarea::placeholder { color: var(--soft); }
 .danger { display: grid; gap: 8px; justify-items: start; }
 .about { margin-top: 32px; display: grid; gap: 8px; color: var(--soft); font-size: 15px; }
 
+/* Ask a doubt */
+.lesson .ask-box { margin-top: 32px; }
+.chat { display: grid; gap: 12px; }
+.chat:not(:empty) { margin-bottom: 12px; }
+.said { display: grid; gap: 8px; overflow-x: auto; overflow-wrap: anywhere; border-left: 5px solid var(--board); padding-left: 14px; }
+.said ul { padding-left: 20px; }
+.said code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: .88em; }
+.said-you { justify-self: end; max-width: 85%; border: 0; background: var(--sky); padding: 9px 14px; border-radius: 6px; }
+.starters { display: grid; gap: 8px; margin-bottom: 12px; }
+.starters .btn { min-height: 46px; }
+.ask-box form { display: grid; gap: 10px; }
+
 /* Labs */
 .labs { list-style: none; padding: 0; display: grid; gap: 10px; }
 .labs a { display: grid; gap: 2px; background: var(--paper); border-left: 9px solid var(--rail); padding: 13px 16px; text-decoration: none; }
@@ -316,6 +328,8 @@ textarea::placeholder { color: var(--soft); }
   .dock .btn { width: auto; min-width: 240px; }
   .round-top { top: 62px; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; }
+  .starters { display: flex; flex-wrap: wrap; }
+  .ask-box form { grid-template-columns: 1fr auto; align-items: end; }
   .game .screen { max-width: 480px; margin-inline: auto; }
   .game > .btn-main { width: auto; min-width: 240px; }
 }

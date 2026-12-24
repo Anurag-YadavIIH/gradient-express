@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Ask } from '../Ask'
 import { Formula, Rich } from '../Rich'
 import { Round, type Result } from '../Round'
 import type { Place } from '../content'
@@ -50,6 +51,7 @@ export default function StopPage({ place }: { place: Place }) {
       <p><Rich text={stop.example} /></p>
       <h2>Watch out</h2>
       <p className="lesson-watch"><Rich text={stop.watch} /></p>
+      <Ask key={`ask-${stop.id}`} stop={stop.id} />
       <div className="dock"><button className="btn btn-main" onClick={() => setStep('quiz')}>Start the questions</button></div>
     </main>
   )
@@ -115,6 +117,7 @@ function End({ place, result, again, relearn }: { place: Place; result: Result; 
         {!open && <p className="hint">Answer as if an interviewer asked you. Then compare.</p>}
       </section>
 
+      <Ask stop={stop.id} />
       <NoteBox id={stop.id} />
 
       <div className="actions">
