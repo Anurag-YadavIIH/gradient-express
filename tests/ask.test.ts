@@ -23,6 +23,16 @@ describe('tutor', () => {
     expect((await post(good)).status).toBe(503)
   })
 
+  it('also finds the key under the name groq_api', async () => {
+    vi.stubEnv('GROQ_API_KEY', '')
+    vi.stubEnv('groq_api', ' other-key ')
+    const call = vi.fn(async (_url: string, _init: RequestInit) => groq(200, 'ok'))
+    vi.stubGlobal('fetch', call)
+    expect(await api.GET().json()).toEqual({ ready: true })
+    expect((await post(good)).status).toBe(200)
+    expect((call.mock.calls[0][1].headers as Record<string, string>).Authorization).toBe('Bearer other-key')
+  })
+
   it('adds the lesson on the server and never returns the key', async () => {
     const call = vi.fn(async (_url: string, _init: RequestInit) => groq(200, 'Because growth matters.'))
     vi.stubGlobal('fetch', call)

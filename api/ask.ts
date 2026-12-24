@@ -75,13 +75,16 @@ function readTurns(raw: unknown): Turn[] | undefined {
 
 const reply = (status: number, body: object) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
+/** Either name works in Vercel. */
+const groqKey = () => (process.env.GROQ_API_KEY || process.env.groq_api)?.trim()
+
 /** Tells the game whether to show the box at all. */
 export function GET() {
-  return reply(200, { ready: !!process.env.GROQ_API_KEY })
+  return reply(200, { ready: !!groqKey() })
 }
 
 export async function POST(request: Request) {
-  const key = process.env.GROQ_API_KEY
+  const key = groqKey()
   if (!key) return reply(503, { error: 'The tutor is not switched on.' })
   const origin = request.headers.get('origin')
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get('host')) return reply(403, { error: 'Ask from inside the game.' })

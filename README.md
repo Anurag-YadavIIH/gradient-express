@@ -65,7 +65,7 @@ The live site updates by itself: every push to `main` is built and published by 
 
 To put your own copy online, import the repository in Vercel. The settings are in `vercel.json`.
 
-The tutor is optional. Add a [Groq](https://console.groq.com) key as `GROQ_API_KEY` under Environment Variables in the Vercel project, then deploy again. Without it the box stays hidden. `npm run dev` runs the game without the tutor.
+The tutor is optional. Add a [Groq](https://console.groq.com) key as `GROQ_API_KEY` (or `groq_api`) under Environment Variables in the Vercel project, then deploy again. Without it the box stays hidden. `npm run dev` runs the game without the tutor.
 
 ### Accounts
 
