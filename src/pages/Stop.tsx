@@ -121,7 +121,7 @@ function End({ place, result, again, relearn }: { place: Place; result: Result; 
         {next
           ? <a className="btn btn-main" href={`#/stop/${next.id}`}>Next stop: {next.title}</a>
           : <a className="btn btn-main" href={`#/exam/${line.id}`}>Go to the ticket check</a>}
-        <a className="btn btn-quiet" href="#/">Back to the map</a>
+        <a className="btn btn-quiet" href={`#/${line.track}`}>Back to the map</a>
         <ShareButton label="Share" text={`I reached "${stop.title}" on Gradient Express (${'★'.repeat(p.stars[stop.id] ?? stars)}).\n${siteUrl()}`} />
       </div>
     </main>

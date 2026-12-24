@@ -1,9 +1,9 @@
 import { useState, type ComponentType } from 'react'
 import { Rich } from '../Rich'
-import { findStop } from '../content'
+import { findStop, type TrackId } from '../content'
 import { play } from '../sound'
 import { earn, update, useProgress } from '../store'
-import { Back, ShareButton, siteUrl } from '../ui'
+import { Back, ShareButton, siteUrl, TrackSwitch } from '../ui'
 import { BinaryHunt } from './BinaryHunt'
 import { Brackets } from './Brackets'
 import { DicePainter } from './DicePainter'
@@ -36,16 +36,17 @@ const games: Game[] = [
     lesson: 'Only the top of the stack ever matters. An opener goes on, a matching closer takes it off, and anything else breaks the string.' },
 ]
 
-export default function Play({ id }: { id: string }) {
+export default function Play({ id, track }: { id: string; track: TrackId }) {
   const p = useProgress()
   const game = games.find((g) => g.id === id)
   if (game) return <GamePage key={id} game={game} />
   return (
     <main className="page">
+      <TrackSwitch track={track} path="play/" />
       <h1 className="lesson-title">Labs</h1>
-      <p className="lesson-idea">Eight small games. Each one is a real idea you can touch.</p>
+      <p className="lesson-idea">Small games. Each one is a real idea you can touch.</p>
       <ul className="labs">
-        {games.map((g) => (
+        {games.filter((g) => findStop(g.stop)!.line.track === track).map((g) => (
           <li key={g.id} style={{ '--line': findStop(g.stop)!.line.color } as React.CSSProperties}>
             <a href={`#/play/${g.id}`}><b>{g.name}</b><span>{g.about}</span>{p.games[g.id] !== undefined && <em>Best {p.games[g.id]}</em>}</a>
           </li>
@@ -73,7 +74,7 @@ function GamePage({ game }: { game: Game }) {
 
   return (
     <main className="page game" style={style}>
-      <Back to="#/play">Labs</Back>
+      <Back to={`#/play/${place.line.track}`}>Labs</Back>
       <h1 className="lesson-title">{game.name}</h1>
       {score === undefined ? <game.View key={round} onEnd={end} /> : (
         <>
@@ -81,7 +82,7 @@ function GamePage({ game }: { game: Game }) {
           <section className="card"><h2>What this teaches</h2><p><Rich text={game.lesson} /></p><a href={`#/stop/${place.stop.id}`}>Open the lesson: {place.stop.title}</a></section>
           <div className="actions">
             <button className="btn btn-main" onClick={() => { setScore(undefined); setRound(round + 1) }}>Play again</button>
-            <a className="btn btn-quiet" href="#/play">Other labs</a>
+            <a className="btn btn-quiet" href={`#/play/${place.line.track}`}>Other labs</a>
             <ShareButton label="Share" text={`I scored ${score}/100 in "${game.name}" on Gradient Express. Beat me:\n${siteUrl()}#/play/${game.id}`} />
           </div>
         </>

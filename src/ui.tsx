@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { tracks, type TrackId } from './content'
 
 export function useRoute(): string[] {
   const read = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -19,6 +20,15 @@ export function Back({ to, children }: { to: string; children: ReactNode }) {
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       {children}
     </a>
+  )
+}
+
+/** Two courses side by side. `path` keeps you on the same screen, for example "daily/". */
+export function TrackSwitch({ track, path = '' }: { track: TrackId; path?: string }) {
+  return (
+    <nav className="switcher" aria-label="Course">
+      {tracks.map((t) => <a key={t.id} href={`#/${path}${t.id}`} aria-current={t.id === track ? 'page' : undefined}>{t.name}</a>)}
+    </nav>
   )
 }
 

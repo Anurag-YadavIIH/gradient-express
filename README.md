@@ -20,9 +20,10 @@ You open a stop and read one idea. The formula behind it opens line by line, so 
 
 ## What it does
 
-- **Ten lines:** statistics, maths for ML, classical ML, two DSA lines, computer vision, medical imaging, data and AI basics, LLMs, and MLOps with healthcare.
+- **Two separate courses:** [AI and ML](https://gradient-express.vercel.app/#/ai) and [DSA](https://gradient-express.vercel.app/#/dsa). Each has its own map, exams, labs and revision, so you can take one or both.
+- **Ten lines:** AI and ML has statistics, maths for ML, classical ML, computer vision, medical imaging, data and AI basics, LLMs, and MLOps with healthcare. DSA has two: arrays and search, then trees, graphs and dynamic programming.
 - **Three kinds of question:** choose, calculate, or put lines of code in order.
-- **Exams:** a 10-question ticket check per line, a 20-question full mock, and a daily round that is the same for everyone.
+- **Exams:** a 10-question ticket check per line, a 20-question full mock per course, and a daily round that is the same for everyone.
 - **Labs:** paint a lesion and get a real Dice score, find a hidden spot by setting a CT window, tune a decision threshold, ride gradient descent, name the image filter, place k-means centres, play binary search, and be a stack.
 - **Revision:** a missed question returns until you get it right three times, 1 and 3 days apart.
 - **Works offline** after the first visit, in light and dark mode.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { allStops, findStop, lines } from '../content'
+import { allStops, findStop, lines, tracks, trackStops } from '../content'
 import { liveStreak, resetProgress, travelClass, update, useProgress } from '../store'
 
 const REPO = 'https://github.com/Anurag-YadavIIH/gradient-express'
@@ -29,7 +29,10 @@ export function Me() {
 
       <dl className="facts">
         <div><dt>Days in a row</dt><dd>{liveStreak(p)}</dd></div>
-        <div><dt>Stops visited</dt><dd>{Object.keys(p.stars).length} of {allStops.length}</dd></div>
+        {tracks.map((t) => {
+          const stops = trackStops(t.id)
+          return <div key={t.id}><dt>{t.name} stops visited</dt><dd>{stops.filter((s) => p.stars[s.stop.id]).length} of {stops.length}</dd></div>
+        })}
         <div><dt>Three-star stops</dt><dd>{Object.values(p.stars).filter((s) => s === 3).length}</dd></div>
         <div><dt>Ticket checks passed</dt><dd>{lines.filter((l) => (p.exams[l.id] ?? 0) >= 7).length} of {lines.length}</dd></div>
         <div><dt>Longest run of right answers</dt><dd>{p.bestCombo}</dd></div>

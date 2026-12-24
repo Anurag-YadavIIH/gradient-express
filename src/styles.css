@@ -70,6 +70,16 @@ button:disabled { cursor: default; }
 .actions { display: grid; gap: 10px; margin: 20px 0; }
 .back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; background: none; border: 0; padding: 0; color: var(--soft); font-weight: 600; text-decoration: none; }
 
+/* Course switch and first-visit choice */
+.switcher { display: grid; grid-template-columns: 1fr 1fr; max-width: 420px; margin: 0 auto 18px; border: 2px solid var(--rule); border-radius: 6px; background: var(--paper); overflow: hidden; }
+.switcher a { display: grid; place-items: center; min-height: 46px; font-weight: 600; text-decoration: none; color: var(--soft); }
+.switcher a[aria-current] { background: var(--board); color: var(--board-ink); }
+.home > .switcher { margin: 14px auto 0; }
+.gates { list-style: none; padding: 0; display: grid; gap: 18px; margin-top: 20px; }
+.gates .board { display: grid; gap: 4px; padding: 18px 16px; text-decoration: none; line-height: 1.4; }
+.gates .board-title { font-family: var(--head); font-weight: 700; margin: 0; }
+.gates .board-small { margin-top: 4px; }
+
 /* Home: a platform with its name board */
 .home { padding-top: 0; }
 .platform { margin: 0 -18px; padding-top: 16px; }
@@ -292,6 +302,8 @@ textarea::placeholder { color: var(--soft); }
   .page { max-width: 760px; padding-top: 28px; }
   .home { max-width: 1080px; }
   .platform-name { display: none; }
+  .gates { grid-template-columns: 1fr 1fr; }
+  .gates .board { height: calc(100% - 10px); }
   .platform { margin-inline: calc(50% - 50vw); }
   .signpost, .platform-floor > * { width: min(660px, 90vw); margin-inline: auto; }
   .platform-floor .btn { width: 320px; }

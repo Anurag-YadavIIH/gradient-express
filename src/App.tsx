@@ -1,6 +1,7 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react'
-import { findLine, findStop } from './content'
-import { Home, LinePage } from './pages/Home'
+import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { findLine, findStop, isTrack, type TrackId } from './content'
+import { Chooser, Home, LinePage } from './pages/Home'
+import { update, useProgress } from './store'
 import { useRoute } from './ui'
 
 const StopPage = lazy(() => import('./pages/Stop'))
@@ -20,16 +21,24 @@ const tabs = [
   ['me', 'Me', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-7 8-7s8 2 8 7'],
 ]
 
-function Screen({ route: [page = '', id = ''] }: { route: string[] }) {
+/** The course an address belongs to, so that a shared link opens the right one. */
+function routeTrack([page, id = '']: string[]): TrackId | undefined {
+  if (isTrack(page)) return page
+  if (isTrack(id)) return id
+  if (page === 'line' || page === 'exam') return findLine(id)?.track
+  if (page === 'stop') return findStop(id)?.line.track
+}
+
+function Screen({ route: [page = '', id = ''], track }: { route: string[]; track?: TrackId }) {
   if (page === 'line') { const l = findLine(id); if (l) return <LinePage line={l} /> }
   if (page === 'stop') { const s = findStop(id); if (s) return <StopPage key={id} place={s} /> }
   if (page === 'exam') { const l = findLine(id); if (l) return <LineExam key={id} line={l} /> }
-  if (page === 'daily') return <Daily />
-  if (page === 'mock') return <Mock />
-  if (page === 'play') return <Play id={id} />
-  if (page === 'revise') return <Revise />
+  if (page === 'daily') return <Daily track={track ?? 'ai'} />
+  if (page === 'mock') return <Mock track={track ?? 'ai'} />
+  if (page === 'play') return <Play id={id} track={track ?? 'ai'} />
+  if (page === 'revise') return <Revise track={track ?? 'ai'} />
   if (page === 'me') return <Me />
-  return <Home />
+  return track ? <Home track={track} /> : <Chooser />
 }
 
 /** Also catches a page file that is gone because a newer version was published. */
@@ -50,7 +59,10 @@ class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
 
 export function App() {
   const route = useRoute()
-  const tab = { mock: 'daily', line: '', stop: '', exam: '' }[route[0]] ?? route[0] ?? ''
+  const saved = useProgress().track
+  const here = routeTrack(route)
+  useEffect(() => { if (here && here !== saved) update(() => ({ track: here })) }, [here, saved])
+  const tab = { mock: 'daily', line: '', stop: '', exam: '', ai: '', dsa: '' }[route[0]] ?? route[0] ?? ''
   return (
     <>
       <nav className="tabs" aria-label="Main">
@@ -63,7 +75,7 @@ export function App() {
         ))}
       </nav>
       <Guard key={route.join('/')}>
-        <Suspense fallback={<main className="page"><p className="hint">Loading</p></main>}><Screen route={route} /></Suspense>
+        <Suspense fallback={<main className="page"><p className="hint">Loading</p></main>}><Screen route={route} track={here ?? saved} /></Suspense>
       </Guard>
     </>
   )

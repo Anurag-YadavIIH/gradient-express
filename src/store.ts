@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { findQuestion, type TrackId } from './content'
 
 /** Progress lives only in this browser. There is no account and nothing is sent anywhere. */
 export interface Progress {
@@ -14,6 +15,8 @@ export interface Progress {
   lastDay: string
   bestCombo: number
   sound: boolean
+  /** The course opened last. Not set until the player chooses one. */
+  track?: TrackId
 }
 
 const KEY = 'gradient-express-v1'
@@ -52,6 +55,9 @@ export function dayKey(offset = 0): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** Each course has its own daily round. The AI key is the plain date, as in older saves. */
+export const dailyKey = (track: TrackId, day = dayKey()) => (track === 'ai' ? day : `${day} ${track}`)
+
 /** Call after any finished activity. */
 export function earn(points: number) {
   update((p) => {
@@ -78,7 +84,8 @@ export function reviewed(id: string, right: boolean) {
   })
 }
 
-export const dueForReview = (p: Progress) => Object.keys(p.review).filter((id) => p.review[id].due <= dayKey())
+export const inReview = (p: Progress, track: TrackId) => Object.keys(p.review).filter((id) => findQuestion(id)?.place.line.track === track)
+export const dueForReview = (p: Progress, track: TrackId) => inReview(p, track).filter((id) => p.review[id].due <= dayKey())
 
 const classes: Array<[number, string]> = [
   [0, 'General coach'], [300, 'Sleeper class'], [800, 'AC 3 tier'], [1600, 'AC 2 tier'], [3000, 'First class'], [5000, 'Loco pilot'],

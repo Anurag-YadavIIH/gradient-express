@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Rich } from '../Rich'
 import { Round, type Result } from '../Round'
-import { allQuestions, findQuestion, type Line } from '../content'
+import { findQuestion, trackQuestions, type Line, type TrackId } from '../content'
 import type { Question } from '../parse'
 import { hash, seeded, shuffle } from '../random'
 import { play } from '../sound'
-import { dayKey, dueForReview, earn, reviewed, update, useProgress } from '../store'
-import { Back, clock, ShareButton, siteUrl } from '../ui'
+import { dailyKey, dayKey, dueForReview, earn, inReview, reviewed, update, useProgress } from '../store'
+import { Back, clock, ShareButton, siteUrl, TrackSwitch } from '../ui'
 
 /** Lists every question of an exam with the right answer. */
 function Marked({ questions, result }: { questions: Question[]; result: Result }) {
@@ -41,12 +41,18 @@ export function LineExam({ line }: { line: Line }) {
     again={() => setRound(round + 1)} />
 }
 
-export function Mock() {
+const mocks = {
+  ai: { key: 'mock', about: '20 questions from all eight AI and ML lines' },
+  dsa: { key: 'mock-dsa', about: '20 questions from both DSA lines' },
+}
+
+export function Mock({ track }: { track: TrackId }) {
+  const { key, about } = mocks[track]
   const [round, setRound] = useState(0)
-  return <Exam key={round} title="Full mock" about="20 questions from all ten lines in 30 minutes. Notes closed, no feedback until the end. You pass with 14."
-    back="#/daily" backLabel="Exams" color="#1b2a4a" pass={14} limit={1800}
-    pick={() => shuffle(allQuestions).slice(0, 20).map((x) => x.q)}
-    save={(n) => update((p) => ({ exams: { ...p.exams, mock: Math.max(n, p.exams.mock ?? 0) } }))}
+  return <Exam key={round} title="Full mock" about={`${about} in 30 minutes. Notes closed, no feedback until the end. You pass with 14.`}
+    back={`#/daily/${track}`} backLabel="Exams" color="#1b2a4a" pass={14} limit={1800}
+    pick={() => shuffle(trackQuestions(track)).slice(0, 20).map((x) => x.q)}
+    save={(n) => update((p) => ({ exams: { ...p.exams, [key]: Math.max(n, p.exams[key] ?? 0) } }))}
     again={() => setRound(round + 1)} />
 }
 
@@ -99,35 +105,38 @@ function Exam({ title, about, back, backLabel, color, pass, limit, pick, save, a
   )
 }
 
-function dailyQuestions(day: string): Question[] {
-  const rnd = seeded(hash(`gradient-express ${day}`))
-  const quick = allQuestions.filter((x) => x.q.kind !== 'order')
+function dailyQuestions(track: TrackId, day: string): Question[] {
+  const rnd = seeded(hash(`gradient-express ${dailyKey(track, day)}`))
+  const quick = trackQuestions(track).filter((x) => x.q.kind !== 'order')
   const out: Question[] = []
   const seen = new Set<string>()
-  // One question per line, five different lines.
+  // Five different lines for AI and ML. DSA has two lines, so five different stops.
   for (const { q, place } of shuffle(quick, rnd)) {
-    if (seen.has(place.line.id)) continue
-    seen.add(place.line.id)
+    const from = track === 'ai' ? place.line.id : place.stop.id
+    if (seen.has(from)) continue
+    seen.add(from)
     out.push(q)
     if (out.length === 5) break
   }
   return out
 }
 
-export function Daily() {
+export function Daily({ track }: { track: TrackId }) {
   const p = useProgress()
   const today = dayKey()
-  const questions = useMemo(() => dailyQuestions(today), [today])
+  const key = dailyKey(track, today)
+  const mock = p.exams[mocks[track].key]
+  const questions = useMemo(() => dailyQuestions(track, today), [track, today])
   const [playing, setPlaying] = useState(false)
   const [result, setResult] = useState<Result>()
-  const saved = p.daily[today]
+  const saved = p.daily[key]
 
   if (playing) {
     return (
       <main className="page">
         <Round questions={questions} color="#c1121f" mode="exam" limit={180} onEnd={(r) => {
           const marks = questions.map((_, i) => (r.marks[i] ? '1' : '0')).join('')
-          update((s) => ({ daily: { ...s.daily, [today]: { marks, seconds: Math.round(r.seconds) } } }))
+          update((s) => ({ daily: { ...s.daily, [key]: { marks, seconds: Math.round(r.seconds) } } }))
           earn(r.marks.filter(Boolean).length * 15)
           setResult(r)
           setPlaying(false)
@@ -142,10 +151,11 @@ export function Daily() {
   const n = saved ? [...saved.marks].filter((m) => m === '1').length : 0
   return (
     <main className="page">
+      <TrackSwitch track={track} path="daily/" />
       <h1 className="lesson-title">Tatkal round</h1>
       {!saved ? (
         <>
-          <p className="lesson-idea">5 questions from 5 different lines. You have 3 minutes. Everyone gets the same questions on {date}, and you play once a day.</p>
+          <p className="lesson-idea">5 questions from 5 different {track === 'ai' ? 'lines' : 'DSA topics'}. You have 3 minutes. Everyone gets the same questions on {date}, and you play once a day.</p>
           <div className="actions"><button className="btn btn-main" onClick={() => setPlaying(true)}>Start the clock</button></div>
         </>
       ) : (
@@ -157,15 +167,15 @@ export function Daily() {
             <p>Time {clock(saved.seconds)}. The next round leaves at midnight.</p>
           </div>
           <div className="actions">
-            <ShareButton label="Share your result" text={`Gradient Express, Tatkal round, ${date}\n${[...saved.marks].map((m) => (m === '1' ? '🟩' : '🟥')).join('')} ${n}/5 in ${clock(saved.seconds)}\n${siteUrl()}#/daily`} />
+            <ShareButton label="Share your result" text={`Gradient Express, ${track === 'ai' ? 'AI and ML' : 'DSA'} Tatkal round, ${date}\n${[...saved.marks].map((m) => (m === '1' ? '🟩' : '🟥')).join('')} ${n}/5 in ${clock(saved.seconds)}\n${siteUrl()}#/daily/${track}`} />
           </div>
           {result && <><h2 className="section-title">Your answers</h2><Marked questions={questions} result={result} /></>}
         </>
       )}
 
       <section className="today">
-        <a className="today-row" href="#/mock">
-          <span><b>Full mock</b><small>{p.exams.mock === undefined ? '20 questions from all lines, 30 minutes' : `Best so far: ${p.exams.mock} of 20`}</small></span>
+        <a className="today-row" href={`#/mock/${track}`}>
+          <span><b>Full mock</b><small>{mock === undefined ? `${mocks[track].about}, 30 minutes` : `Best so far: ${mock} of 20`}</small></span>
           <span className="today-go">Open</span>
         </a>
       </section>
@@ -173,12 +183,12 @@ export function Daily() {
   )
 }
 
-export function Revise() {
+export function Revise({ track }: { track: TrackId }) {
   const p = useProgress()
   const [batch, setBatch] = useState<Question[]>()
   const [last, setLast] = useState<number>()
-  const due = dueForReview(p)
-  const later = Object.keys(p.review).length - due.length
+  const due = dueForReview(p, track)
+  const later = inReview(p, track).length - due.length
 
   if (batch) {
     return (
@@ -195,6 +205,7 @@ export function Revise() {
   }
   return (
     <main className="page">
+      <TrackSwitch track={track} path="revise/" />
       <h1 className="lesson-title">Lost luggage</h1>
       {last !== undefined && <p className="lesson-idea">You collected {last} {last === 1 ? 'question' : 'questions'}.</p>}
       <p className="lesson-idea">
@@ -205,7 +216,7 @@ export function Revise() {
       <div className="actions">
         {due.length
           ? <button className="btn btn-main" onClick={() => setBatch(due.map((id) => findQuestion(id)?.q).filter((q): q is Question => !!q).slice(0, 10))}>Collect {Math.min(10, due.length)} now</button>
-          : <a className="btn btn-main" href="#/">Back to the map</a>}
+          : <a className="btn btn-main" href={`#/${track}`}>Back to the map</a>}
       </div>
     </main>
   )
