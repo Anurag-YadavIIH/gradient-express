@@ -8,7 +8,7 @@ A free, mobile-first game for learning AI/ML, medical imaging, maths and DSA, on
 
 - **What:** a web game set on a railway. Each subject is a line, each topic is a stop, and exams are ticket checks.
 - **Problem:** interview preparation is long and dull, and reading alone does not stick.
-- **Inside:** 94 lessons with derivations, 289 questions and 8 hands-on labs on 10 lines.
+- **Inside:** 95 lessons with derivations, 293 questions and 8 hands-on labs on 10 lines.
 - **How it is checked:** automated tests validate every question, recompute every numeric answer and render every formula.
 - **Built with:** React, TypeScript, Vite, KaTeX, Canvas, Vitest, GitHub Actions, Vercel.
 

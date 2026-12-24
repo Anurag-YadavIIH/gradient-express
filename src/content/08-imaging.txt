@@ -295,3 +295,38 @@ T You receive DICOM files from three hospitals. What do you check first? || De-i
 - By file creation time
 - By average brightness
 > File names and times are often shuffled by export tools.
+
+@ vessels | Vessel segmentation
+I A vessel is a thin tube: brightness changes fast across it and hardly at all along it. Measure the bending in both directions and you can tell a tube from a spot or an empty patch, without any training.
+F \begin{gathered}V=\exp\!\left(-\frac{R^2}{2\beta^2}\right)\left(1-\exp\!\left(-\frac{S^2}{2c^2}\right)\right)\\[6pt] R=\frac{|\lambda_1|}{|\lambda_2|},\quad S=\sqrt{\lambda_1^2+\lambda_2^2}\end{gathered}
+S Smooth the image with a Gaussian of width $\sigma$ and take its second derivatives. They form the Hessian $H=\begin{bmatrix}I_{xx}&I_{xy}\\I_{xy}&I_{yy}\end{bmatrix}$.
+S Its eigenvalues, ordered $|\lambda_1|\le|\lambda_2|$, give the bending along and across the structure. In a tube $\lambda_1\approx0$ and $|\lambda_2|$ is large.
+S $R$ is near 0 for a tube and near 1 for a round spot, so the first factor keeps tubes. $S$ is small in empty areas, so the second factor removes noise. This is the Frangi filter.
+S The sign matters. A dark vessel is a valley, so $\lambda_2>0$. Set $V=0$ where $\lambda_2$ has the wrong sign.
+S Which $\sigma$? For a stripe with half-width $w$, the response multiplied by $\sigma^2$ is proportional to $\frac{w}{\sigma}e^{-w^2/2\sigma^2}$. Set its slope to zero and you get $\sigma=w$. Vessels differ in width, so try several $\sigma$ and keep the largest $V$.
+X λ₁ = 2, λ₂ = 20, β = 0.5, c = 10: R = 0.1 gives a first factor of 0.98, S = 20.1 gives a second factor of 0.87. So V = 0.85, a clear vessel.
+W The filter also lights up the edge of the optic disc and long bleedings, and it breaks where vessels cross. Always look at the map before you trust a threshold.
+T You have 40 labelled fundus images. How do you segment the vessels? || Use the Frangi filter as a baseline. Then train a small U-Net on patches with strong augmentation and Dice plus cross-entropy, split by patient. Score only inside the field of view, report thin vessels separately, and test on images from another camera.
+? At one pixel λ₁ is close to 0 and |λ₂| is large. What is probably there?
++ A vessel, a tube-like structure
+- A microaneurysm, a round spot
+- Empty background with some noise
+- A corner where two edges meet
+> Strong bending in one direction only means a tube. A round spot bends equally in both.
+# A vessel is 8 pixels wide. Which σ, in pixels, gives the strongest response?
+= 4 | 0.01 | 8/2
+> The best σ equals the half-width: 8 / 2 = 4.
+? Dice is 0.82, but many thin vessels are broken into pieces. Which score shows this best?
++ Centreline Dice (clDice)
+- Overall pixel accuracy
+- Specificity of the background
+- Mean squared error
+> Thin vessels hold few pixels, so area scores barely notice them. clDice compares the centrelines.
+% Order a classic vessel segmentation without deep learning.
+| Take the green channel
+| Even out the contrast with CLAHE
+| Compute the Hessian at several values of σ
+| Turn the eigenvalues into a vesselness map
+| Apply a threshold to the map
+| Remove small specks from the mask
+> Vessels stand out most in green light. Cleaning comes last, because it needs a mask.
