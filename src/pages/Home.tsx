@@ -17,7 +17,6 @@ export function Chooser() {
         {tracks.map((t) => (
           <li key={t.id}>
             <a className="board" href={`#/${t.id}`}>
-              <span className="board-hindi" lang="hi">{t.hindi}</span>
               <b className="board-title">{t.name}</b>
               <span>{t.about}</span>
               <span className="board-small">{trackLines(t.id).length} lines, {trackStops(t.id).length} stops</span>
@@ -49,7 +48,7 @@ export function Home({ track }: { track: TrackId }) {
       <section className="platform" style={{ '--line': next.line.color } as React.CSSProperties}>
         <p className="platform-name">Gradient Express</p>
         <div className="signpost">
-          <Board hindi={next.line.hindi} title={next.stop.title} small={`${next.line.name}, stop ${next.index + 1} of ${next.line.stops.length}`} />
+          <Board title={next.stop.title} small={`${next.line.name}, stop ${next.index + 1} of ${next.line.stops.length}`} />
         </div>
         <div className="track"><Train color={next.line.color} /></div>
         <div className="platform-floor">
@@ -68,6 +67,10 @@ export function Home({ track }: { track: TrackId }) {
         <a href={`#/daily/${track}`} className="today-row">
           <span><b>Tatkal round</b><small>{daily ? `Done today: ${[...daily.marks].filter((m) => m === '1').length} of 5` : '5 questions, 3 minutes, same for everyone today'}</small></span>
           <span className="today-go">{daily ? 'See' : 'Play'}</span>
+        </a>
+        <a href={`#/study/${track}`} className="today-row">
+          <span><b>Study material</b><small>Free videos and notes for every topic</small></span>
+          <span className="today-go">Open</span>
         </a>
         <a href={`#/revise/${track}`} className="today-row">
           <span><b>Lost luggage</b><small>{due ? `${due} ${due === 1 ? 'question' : 'questions'} you missed, ready to collect` : 'Missed questions come back here'}</small></span>
@@ -108,7 +111,6 @@ export function LinePage({ line }: { line: Line }) {
     <main className="page" style={{ '--line': line.color } as React.CSSProperties}>
       <header className="line-head">
         <a className="line-back" href={`#/${line.track}`}>All lines</a>
-        <p lang="hi">{line.hindi}</p>
         <h1>{line.name}</h1>
         <p>{line.about}</p>
       </header>

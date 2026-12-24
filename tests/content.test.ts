@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import katex from 'katex'
 import { describe, expect, it } from 'vitest'
 import { isRight, parseLessons, readNumber } from '../src/parse'
+import { parseStudy } from '../src/study'
 
 const dir = new URL('../src/content/', import.meta.url)
 const files = readdirSync(dir).filter((f) => f.endsWith('.txt'))
@@ -66,4 +67,19 @@ describe('number input', () => {
     expect(readNumber(t)).toBeCloseTo(v)
   })
   it.each(['', 'abc', '1/2/3', '--1', '1e9x'])('rejects "%s"', (t) => expect(readNumber(t)).toBeNaN())
+})
+
+describe('study material', () => {
+  const study = parseStudy(readFileSync(new URL('../src/study.txt', import.meta.url), 'utf8'))
+  it('covers every stop and nothing else', () => expect([...study.keys()].sort()).toEqual(stops.map((s) => s.id).sort()))
+  it.each([...study])('%s has a video and notes', (_, list) => {
+    expect(list.some((s) => s.kind === 'video')).toBe(true)
+    expect(list.some((s) => s.kind === 'notes')).toBe(true)
+    for (const s of list) {
+      expect(s.url).toMatch(s.kind === 'video' ? /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/ : /^https:\/\/\S+$/)
+      expect(s.title).toBeTruthy()
+      expect(s.by).toBeTruthy()
+    }
+    expect(new Set(list.map((s) => s.url)).size).toBe(list.length)
+  })
 })

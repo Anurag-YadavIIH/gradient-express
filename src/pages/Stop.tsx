@@ -3,6 +3,8 @@ import { Ask } from '../Ask'
 import { Formula, Rich } from '../Rich'
 import { Round, type Result } from '../Round'
 import type { Place } from '../content'
+import { Sources } from '../Sources'
+import { studyFor } from '../study'
 import { play } from '../sound'
 import { earn, update, useProgress } from '../store'
 import { Back, ShareButton, siteUrl, Stars } from '../ui'
@@ -51,6 +53,8 @@ export default function StopPage({ place }: { place: Place }) {
       <p><Rich text={stop.example} /></p>
       <h2>Watch out</h2>
       <p className="lesson-watch"><Rich text={stop.watch} /></p>
+      <h2>Videos and notes</h2>
+      <Sources list={studyFor(stop.id)} />
       <Ask key={`ask-${stop.id}`} stop={stop.id} />
       <div className="dock"><button className="btn btn-main" onClick={() => setStep('quiz')}>Start the questions</button></div>
     </main>

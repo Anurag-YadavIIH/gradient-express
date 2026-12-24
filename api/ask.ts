@@ -43,7 +43,7 @@ Example: ${s.example}
 Common mistake: ${s.watch}
 
 HOW TO ANSWER
-- Clear the doubt in simple English, in at most 150 words. Answer in Hindi or Hinglish if the learner writes that way.
+- Clear the doubt in simple English, in at most 150 words.
 - Start with the answer itself. Then give one small example with real numbers or a few lines of Python when it helps.
 - Define each new term. Check your arithmetic.
 - Put maths between single $ signs, as LaTeX. Use **bold** rarely. No headings and no tables.

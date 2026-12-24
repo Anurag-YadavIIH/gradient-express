@@ -12,7 +12,7 @@ A free, mobile-first game for learning AI/ML, medical imaging, maths and DSA, on
 - **How it is checked:** automated tests validate every question, recompute every numeric answer and render every formula.
 - **Built with:** React, TypeScript, Vite, KaTeX, Canvas, Vitest, GitHub Actions, Vercel.
 
-![Four phone screens: the map with the next stop, a lesson on convolution, an ordering question for Python code, and a lab that scores a painted lesion](docs/screens.png)
+![Four phone screens: the map with the next stop, a lesson on convolution, the study material page, and a lab that scores a painted lesion](docs/screens.png)
 
 ## In plain words
 
@@ -25,9 +25,10 @@ You open a stop and read one idea. The formula behind it opens line by line, so 
 - **Three kinds of question:** choose, calculate, or put lines of code in order.
 - **Exams:** a 10-question ticket check per line, a 20-question full mock per course, and a daily round that is the same for everyone.
 - **Labs:** paint a lesion and get a real Dice score, find a hidden spot by setting a CT window, tune a decision threshold, ride gradient descent, name the image filter, place k-means centres, play binary search, and be a stack.
+- **Study material:** hand-picked free videos and notes for all 95 topics, inside each stop and on [one page](https://gradient-express.vercel.app/#/study/ai).
 - **Ask a doubt:** every stop has an AI tutor that knows the lesson you are on. It can be wrong, so check it against the lesson.
 - **Revision:** a missed question returns until you get it right three times, 1 and 3 days apart.
-- **Works offline** after the first visit, in light and dark mode.
+- **Works offline** after the first visit.
 
 There is no account. Points and notes stay in your browser. Only a question you type in Ask a doubt leaves it: it goes to Groq, an AI service, to be answered.
 
@@ -73,6 +74,7 @@ The tutor is optional. Add a [Groq](https://console.groq.com) key as `GROQ_API_K
 | `src/content` | All lessons and questions |
 | `src/pages` | Map, lesson, exam, revision and profile screens |
 | `src/games` | The eight labs |
+| `src/study.txt` | Video and notes links for each stop |
 | `api/ask.ts` | The AI tutor, the only code that runs on a server |
 | `src/parse.ts` | Reads the lesson format and marks answers |
 | `src/store.ts` | Saved progress and the revision schedule |
@@ -83,7 +85,7 @@ The tutor is optional. Add a [Groq](https://console.groq.com) key as `GROQ_API_K
 - Progress does not move between devices, because there are no accounts.
 - There is no shared leaderboard.
 - The tutor shares one free daily limit between all players. When it is used up, it says so and the lessons go on working.
-- Lessons are in English. Only the line names are also in Hindi.
+- Everything is in English.
 - The scans in the labs are computer-made drawings, not patient images.
 - The lessons are for study. They are not medical or legal advice.
 

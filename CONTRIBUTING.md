@@ -21,3 +21,7 @@ Each line starts with one character that says what it is:
 Put inline maths between `$` signs. The expression in a number question is JavaScript. The tests run it and compare it with your answer, so a wrong number cannot slip in.
 
 Run `npm test` before you open a pull request. It checks that every stop is complete, every formula renders and every number is right.
+
+## Add a video or notes link
+
+Links live in `src/study.txt`. Each stop starts with `@ id`. A line starting with `v` is a YouTube video, `v videoId | Title | Channel`. A line starting with `n` is a page of notes, `n https://... | Title | Site`. Link only to free pages, and open the link once before you add it.

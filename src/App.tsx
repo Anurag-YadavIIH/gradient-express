@@ -11,10 +11,12 @@ const Mock = lazy(() => exams().then((m) => ({ default: m.Mock })))
 const Revise = lazy(() => exams().then((m) => ({ default: m.Revise })))
 const LineExam = lazy(() => exams().then((m) => ({ default: m.LineExam })))
 const Me = lazy(() => import('./pages/Me').then((m) => ({ default: m.Me })))
+const Study = lazy(() => import('./pages/Study').then((m) => ({ default: m.Study })))
 const Play = lazy(() => import('./games/Play'))
 
 const tabs = [
   ['', 'Map', 'M6 8v6a4 4 0 0 0 4 4h4M6 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM16.500 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z'],
+  ['study', 'Study', 'M12 6.500C10 5 7 4.500 3.500 4.500v14c3.500 0 6.500.500 8.500 2 2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500zM12 6.500v14'],
   ['daily', 'Exams', 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
   ['play', 'Labs', 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8'],
   ['revise', 'Revise', 'M5 8h14a1 1 0 0 1 1 1v10H4V9a1 1 0 0 1 1-1zM9 8V5h6v3M4 13h16'],
@@ -33,6 +35,7 @@ function Screen({ route: [page = '', id = ''], track }: { route: string[]; track
   if (page === 'line') { const l = findLine(id); if (l) return <LinePage line={l} /> }
   if (page === 'stop') { const s = findStop(id); if (s) return <StopPage key={id} place={s} /> }
   if (page === 'exam') { const l = findLine(id); if (l) return <LineExam key={id} line={l} /> }
+  if (page === 'study') return <Study track={track ?? 'ai'} />
   if (page === 'daily') return <Daily track={track ?? 'ai'} />
   if (page === 'mock') return <Mock track={track ?? 'ai'} />
   if (page === 'play') return <Play id={id} track={track ?? 'ai'} />
