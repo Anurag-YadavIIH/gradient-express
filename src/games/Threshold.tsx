@@ -51,7 +51,7 @@ export function Threshold({ onEnd }: GameProps) {
     c.globalAlpha = 0.85; bar(well, '#6fa8ff'); c.globalAlpha = 0.75; bar(sick, '#ff8a5c'); c.globalAlpha = 1
     const line = (v: number, color: string) => { c.strokeStyle = color; c.lineWidth = 3; c.beginPath(); c.moveTo(v * W, 6); c.lineTo(v * W, H - 20); c.stroke() }
     if (locked !== undefined) line(best, '#2ebe78')
-    line(t, '#ffc61a')
+    line(t, '#ffd6bf')
     c.fillStyle = '#c9d4ea'; c.font = '600 13px Hind, sans-serif'; c.textAlign = 'left'; c.fillText('Score 0', 6, H - 5); c.textAlign = 'right'; c.fillText('Score 1', W - 6, H - 5)
   }, [data, t, best, locked])
 

@@ -8,11 +8,11 @@ A free, mobile-first game for learning AI/ML, medical imaging, maths and DSA, on
 
 - **What:** a web game set on a railway. Each subject is a line, each topic is a stop, and exams are ticket checks.
 - **Problem:** interview preparation is long and dull, and reading alone does not stick.
-- **Inside:** 94 lessons with derivations, 289 questions and 8 hands-on labs on 10 lines.
+- **Inside:** 95 lessons with derivations, 293 questions and 8 hands-on labs on 10 lines.
 - **How it is checked:** automated tests validate every question, recompute every numeric answer and render every formula.
 - **Built with:** React, TypeScript, Vite, KaTeX, Canvas, Vitest, GitHub Actions, Vercel.
 
-![Four phone screens: the map with the next stop, a lesson on convolution, an ordering question for Python code, and a lab that scores a painted lesion](docs/screens.png)
+![Four phone screens: the map with the next stop, a lesson on convolution, the study material page, and a lab that scores a painted lesion](docs/screens.png)
 
 ## In plain words
 
@@ -20,14 +20,17 @@ You open a stop and read one idea. The formula behind it opens line by line, so 
 
 ## What it does
 
-- **Ten lines:** statistics, maths for ML, classical ML, two DSA lines, computer vision, medical imaging, data and AI basics, LLMs, and MLOps with healthcare.
+- **Two separate courses:** [AI and ML](https://gradient-express.vercel.app/#/ai) and [DSA](https://gradient-express.vercel.app/#/dsa). Each has its own map, exams, labs and revision, so you can take one or both.
+- **Ten lines:** AI and ML has statistics, maths for ML, classical ML, computer vision, medical imaging, data and AI basics, LLMs, and MLOps with healthcare. DSA has two: arrays and search, then trees, graphs and dynamic programming.
 - **Three kinds of question:** choose, calculate, or put lines of code in order.
-- **Exams:** a 10-question ticket check per line, a 20-question full mock, and a daily round that is the same for everyone.
+- **Exams:** a 10-question ticket check per line, a 20-question full mock per course, and a daily round that is the same for everyone.
 - **Labs:** paint a lesion and get a real Dice score, find a hidden spot by setting a CT window, tune a decision threshold, ride gradient descent, name the image filter, place k-means centres, play binary search, and be a stack.
+- **Study material:** hand-picked free videos and notes for all 95 topics, inside each stop and on [one page](https://gradient-express.vercel.app/#/study/ai).
+- **Ask a doubt:** every stop has an AI tutor that knows the lesson you are on. It can be wrong, so check it against the lesson.
 - **Revision:** a missed question returns until you get it right three times, 1 and 3 days apart.
-- **Works offline** after the first visit, in light and dark mode.
+- **Works offline** after the first visit.
 
-There is no account. Points and notes stay in your browser and are not sent anywhere.
+Players sign in with Google. Their name, email, progress and notes are saved in Firebase, and the owner of the site can see them on a private page. Players can delete their account and data at any time. A question typed in Ask a doubt goes to Groq, an AI service, to be answered. The site explains this on its [privacy page](https://gradient-express.vercel.app/#/privacy).
 
 ## Why you can trust the answers
 
@@ -37,6 +40,7 @@ Each numeric question carries the expression that produces its answer. The [test
 
 - **Lessons are data, not code.** They live in plain text files with a tiny format, so anyone can fix one. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **The number hunt cannot be won by luck.** The host always keeps the larger half, so only halving wins. See [BinaryHunt.tsx](src/games/BinaryHunt.tsx).
+- **The tutor's key stays on the server.** A player sends only a stop id and a question. The server adds the lesson and the rules, so the key cannot be used as a general chatbot. See [api/ask.ts](api/ask.ts).
 - **The daily round needs no server.** The date seeds a small random generator, so everyone gets the same five questions. See [Exams.tsx](src/pages/Exams.tsx).
 
 ## Quick start
@@ -61,22 +65,38 @@ The live site updates by itself: every push to `main` is built and published by 
 
 To put your own copy online, import the repository in Vercel. The settings are in `vercel.json`.
 
+The tutor is optional. Add a [Groq](https://console.groq.com) key as `GROQ_API_KEY` (or `groq_api`) under Environment Variables in the Vercel project, then deploy again. Without it the box stays hidden. `npm run dev` runs the game without the tutor.
+
+### Accounts
+
+Accounts are off until you add a Firebase project, and then sign-in is required.
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com) and add a web app to it.
+2. Under Authentication, enable Google as a sign-in method and add your site to the authorized domains.
+3. Create a Firestore database in production mode and paste in the rules from [firestore.rules](firestore.rules).
+4. In Vercel, add the web app's config as `VITE_FIREBASE_CONFIG`, as one line of JSON with double quotes, then deploy again. This config is public by design. The rules protect the data.
+5. Sign in to your site once. In Firestore, create a collection `admins` with an empty document named after your user id from the Authentication page. The Me page then shows you all players.
+
 ## Repository map
 
 | Path | What it holds |
 |---|---|
 | `src/content` | All lessons and questions |
+| `src/account` | Google sign-in, and saving progress to the account |
+| `firestore.rules` | Who may read and write what in the database |
 | `src/pages` | Map, lesson, exam, revision and profile screens |
 | `src/games` | The eight labs |
+| `src/study.txt` | Video and notes links for each stop |
+| `api/ask.ts` | The AI tutor, the only code that runs on a server |
 | `src/parse.ts` | Reads the lesson format and marks answers |
 | `src/store.ts` | Saved progress and the revision schedule |
 | `tests` | Checks on lessons, answers and number input |
 
 ## Status and limitations
 
-- Progress does not move between devices, because there are no accounts.
 - There is no shared leaderboard.
-- Lessons are in English. Only the line names are also in Hindi.
+- The tutor shares one free daily limit between all players. When it is used up, it says so and the lessons go on working.
+- Everything is in English.
 - The scans in the labs are computer-made drawings, not patient images.
 - The lessons are for study. They are not medical or legal advice.
 

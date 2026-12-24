@@ -54,7 +54,7 @@ export function WindowHunt({ onEnd }: GameProps) {
     off.getContext('2d')!.putImageData(img, 0, 0)
     c.drawImage(off, 0, 0, 400, 400)
     if (over) {
-      c.strokeStyle = found ? '#2ebe78' : '#ffc61a'
+      c.strokeStyle = found ? '#2ebe78' : '#ffc4a3'
       c.lineWidth = 4
       c.beginPath(); c.arc(slice.spot[0] * 2, slice.spot[1] * 2, slice.spot[2] * 2 + 10, 0, 7); c.stroke()
     } else if (mark) {
@@ -81,7 +81,7 @@ export function WindowHunt({ onEnd }: GameProps) {
       <Slider label="Level (centre)" value={level} min={-1000} max={1000} step={10} onChange={setLevel} show={`${level} HU`} />
       <Slider label="Width" value={width} min={50} max={3000} step={10} onChange={setWidth} show={`${width} HU`} />
       {found && <Say tone="good">Found it.</Say>}
-      {!found && misses > 0 && <Say tone="bad">{misses >= 3 ? 'It was inside the yellow ring.' : `Not there. ${cases[round].tip}`}</Say>}
+      {!found && misses > 0 && <Say tone="bad">{misses >= 3 ? 'It was inside the peach ring.' : `Not there. ${cases[round].tip}`}</Say>}
       {over && <button className="btn btn-main" onClick={() => {
         if (round === 2) return onEnd(points)
         setRound(round + 1); setLevel(0); setWidth(3000); setMisses(0); setFound(false); setMark(undefined)

@@ -54,7 +54,7 @@ export function GradientRide({ onEnd }: GameProps) {
     c.lineTo(W, H); c.closePath(); c.fillStyle = '#12714a'; c.fill()
     c.beginPath()
     for (let px = 0; px <= W; px += 2) c.lineTo(px, Y(hill.f((px / W) * 6.4 - 3.2)))
-    c.strokeStyle = '#ffc61a'; c.lineWidth = 3; c.stroke()
+    c.strokeStyle = '#ffd6bf'; c.lineWidth = 3; c.stroke()
     const gx = X(hill.goal), gy = Y(hill.f(hill.goal))
     c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx, gy - 38); c.stroke()
     c.fillStyle = '#ff5a5a'; c.beginPath(); c.moveTo(gx, gy - 38); c.lineTo(gx + 18, gy - 31); c.lineTo(gx, gy - 24); c.fill()

@@ -3,6 +3,7 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": { "api/ask.ts": { "includeFiles": "src/content/**", "maxDuration": 45 } },
   "headers": [
     {
       "source": "/assets/(.*)",

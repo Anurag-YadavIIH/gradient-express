@@ -1,0 +1,334 @@
+@ rv
+v oI3hZJqXJuc | The main ideas behind probability distributions | StatQuest
+n https://seeing-theory.brown.edu/probability-distributions/index.html | Probability distributions, drawn and interactive | Seeing Theory
+@ expect
+v SzZ6GpcfoQY | Mean, variance and standard deviation | StatQuest
+v qtaqvPAeEJY | Covariance | StatQuest
+n https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/random-variables.html | Random variables, mean, variance, correlation | Dive into Deep Learning
+@ dists
+v rzFX5NWojp0 | The normal distribution | StatQuest
+n https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/distributions.html | Common distributions with code | Dive into Deep Learning
+@ bayes
+v HZGCoVF3YvM | Bayes theorem, the geometry of changing beliefs | 3Blue1Brown
+n https://seeing-theory.brown.edu/bayesian-inference/index.html | Bayesian inference, interactive | Seeing Theory
+@ clt
+v zeJD6dqJ5lo | But what is the central limit theorem? | 3Blue1Brown
+v TqOeMYtOc1w | Confidence intervals | StatQuest
+n https://seeing-theory.brown.edu/frequentist-inference/index.html | Confidence intervals and bootstrap, interactive | Seeing Theory
+@ hypo
+v 0oc49DyA3hU | Hypothesis testing and the null hypothesis | StatQuest
+v vemZtEM63GY | p-values: what they are and how to read them | StatQuest
+n https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/statistics.html | Hypothesis tests and confidence intervals | Dive into Deep Learning
+@ nonparam
+v 0tOLGdQOae8 | The Mann-Whitney U test, part 1 | TileStats
+n https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.mannwhitneyu.html | Mann-Whitney U with a worked example | SciPy docs
+@ mle
+v XepXtl9YKwc | Maximum likelihood | StatQuest
+n https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/maximum-likelihood.html | Maximum likelihood, step by step | Dive into Deep Learning
+@ markov
+v i3AkTO9HLXo | Markov chains, part 1 | Normalized Nerd
+n https://en.wikipedia.org/wiki/Markov_chain | Markov chains and stationary distributions | Wikipedia
+@ vectors
+v fNk_zzaMoSs | Vectors | 3Blue1Brown
+v uQhTuRlWMxw | Inverse, column space and rank | 3Blue1Brown
+n https://d2l.ai/chapter_preliminaries/linear-algebra.html | Linear algebra for deep learning | Dive into Deep Learning
+@ eigen
+v PFDu9oVAE-g | Eigenvectors and eigenvalues | 3Blue1Brown
+n https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/eigendecomposition.html | Eigendecompositions | Dive into Deep Learning
+@ pca
+v FgakZw6K1QQ | PCA, step by step | StatQuest
+v gXbThCXjZFM | Singular value decomposition overview | Steve Brunton
+n https://scikit-learn.org/stable/modules/decomposition.html | PCA and matrix factorisation | scikit-learn guide
+@ gradients
+v 9vKqVkMQHKk | The paradox of the derivative | 3Blue1Brown
+n https://d2l.ai/chapter_preliminaries/calculus.html | Derivatives, gradients and the chain rule | Dive into Deep Learning
+@ optim
+v sDv4f4s2SB8 | Gradient descent, step by step | StatQuest
+v JXQT_vxqwIs | The Adam algorithm | DeepLearningAI
+n https://d2l.ai/chapter_optimization/adam.html | Adam, with momentum recap and code | Dive into Deep Learning
+@ backprop
+v Ilg3gGewQ5U | Backpropagation, intuitively | 3Blue1Brown
+v IN2XmBhILt4 | Backpropagation main ideas | StatQuest
+n https://cs231n.github.io/optimization-2/ | Backpropagation, intuitions | Stanford CS231n
+@ biasvar
+v EuBBz3bI-aA | Bias and variance | StatQuest
+n https://scikit-learn.org/stable/modules/learning_curve.html | Validation and learning curves | scikit-learn guide
+@ linreg
+v nk2CQITm_eo | Linear regression | StatQuest
+n https://scikit-learn.org/stable/modules/linear_model.html | Linear models | scikit-learn guide
+@ ridge
+v Q81RR3yKn30 | Ridge regression | StatQuest
+v NGf0voTMlcs | Lasso regression | StatQuest
+n https://scikit-learn.org/stable/modules/linear_model.html#ridge-regression-and-classification | Ridge, lasso and elastic net | scikit-learn guide
+@ cv
+v fSytzGwwBVw | Cross-validation | StatQuest
+n https://scikit-learn.org/stable/modules/cross_validation.html | Cross-validation, including grouped splits | scikit-learn guide
+n https://scikit-learn.org/stable/common_pitfalls.html | Data leakage and other pitfalls | scikit-learn guide
+@ logistic
+v yIYKR4sgzI8 | Logistic regression | StatQuest
+n https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression | Logistic regression | scikit-learn guide
+@ metrics
+v 4jRBRDbJemM | ROC and AUC | StatQuest
+n https://scikit-learn.org/stable/modules/model_evaluation.html | Precision, recall, ROC and more | scikit-learn guide
+n https://scikit-learn.org/stable/modules/calibration.html | Probability calibration | scikit-learn guide
+@ trees
+v _L39rN6gz7Y | Decision and classification trees | StatQuest
+n https://scikit-learn.org/stable/modules/tree.html | Decision trees | scikit-learn guide
+@ forest
+v J4Wdy0Wc_xQ | Random forests | StatQuest
+v 3CC4N4z3GJc | Gradient boosting, main ideas | StatQuest
+n https://scikit-learn.org/stable/modules/ensemble.html | Forests, boosting, bagging | scikit-learn guide
+@ svm
+v efR1C6CvhmE | Support vector machines, main ideas | StatQuest
+n https://scikit-learn.org/stable/modules/svm.html | Support vector machines | scikit-learn guide
+@ knn
+v HVXime0nQeI | K-nearest neighbours | StatQuest
+v O2L2Uv9pdDA | Naive Bayes | StatQuest
+v azXCzI57Yfc | Linear discriminant analysis | StatQuest
+n https://scikit-learn.org/stable/modules/neighbors.html | Nearest neighbours | scikit-learn guide
+@ kmeans
+v 4b5d3muPQmA | K-means clustering | StatQuest
+v 7xHsRkOdVwo | Hierarchical clustering | StatQuest
+n https://scikit-learn.org/stable/modules/clustering.html | Clustering methods compared | scikit-learn guide
+@ imbalance
+v JnlM4yLFNuo | Handling an imbalanced dataset | codebasics
+n https://imbalanced-learn.org/stable/over_sampling.html | Over-sampling and SMOTE | imbalanced-learn guide
+@ joins
+v 9yeOJ0ZMUYw | SQL joins explained | Socratica
+n https://www.postgresql.org/docs/current/tutorial-join.html | Joins between tables | PostgreSQL tutorial
+@ windows
+v Ww71knvhQ-s | SQL window functions | techTFQ
+n https://www.postgresql.org/docs/current/tutorial-window.html | Window functions | PostgreSQL tutorial
+@ normal
+v GFQaEYEc8_8 | Normal forms from 1NF to 5NF | Decomplexify
+n https://en.wikipedia.org/wiki/Database_normalization | Normal forms with a worked example | Wikipedia
+@ index
+v -qNSXK7s7_w | Database indexing explained | Hussein Nasser
+n https://www.postgresql.org/docs/current/indexes-intro.html | How indexes work | PostgreSQL docs
+@ search
+v ySN5Wnu88nE | A* search | Computerphile
+n https://www.redblobgames.com/pathfinding/a-star/introduction.html | BFS, Dijkstra and A*, interactive | Red Blob Games
+@ bayesnet
+v TuGDMj43ehw | Bayesian networks | Bert Huang
+n https://ermongroup.github.io/cs228-notes/representation/directed/ | Bayesian networks | Stanford CS228
+@ bigo
+v v4cd1O4zkGw | Big O notation | HackerRank
+v 3OamzN90kPg | Contains Duplicate | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/array/ | Array cheat sheet | Tech Interview Handbook
+@ hash
+v shs0KM3wKv8 | Hash tables | HackerRank
+v KLlXCFG5TnA | Two Sum | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/hash-table/ | Hash table cheat sheet | Tech Interview Handbook
+@ prefix
+v 2pndAmo_sMA | Range Sum Query | NeetCodeIO
+v bNvIQI2wAjk | Product of Array Except Self | NeetCode
+n https://usaco.guide/silver/prefix-sums | Introduction to prefix sums | USACO Guide
+@ pointers
+v cQ1Oz4ckceM | Two Sum II | NeetCode
+v jzZsG8n2R9A | 3Sum | NeetCode
+n https://usaco.guide/silver/two-pointers | Two pointers | USACO Guide
+@ window
+v wiGpQwVHdE0 | Longest Substring Without Repeating Characters | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/string/ | String patterns, sliding window | Tech Interview Handbook
+@ stack
+v WTzjTskDFMg | Valid Parentheses | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/stack/ | Stack cheat sheet | Tech Interview Handbook
+n https://www.techinterviewhandbook.org/algorithms/queue/ | Queue cheat sheet | Tech Interview Handbook
+@ bsearch
+v s4DPM8ct1pI | Binary Search | NeetCode
+n https://usaco.guide/silver/binary-search | Binary search on the answer | USACO Guide
+@ sorting
+v 4VqmGXwpLqc | Merge sort in 3 minutes | Michael Sambol
+n https://www.techinterviewhandbook.org/algorithms/sorting-searching/ | Sorting and searching cheat sheet | Tech Interview Handbook
+@ intervals
+v 44H3cEC2fFM | Merge Intervals | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/interval/ | Interval cheat sheet | Tech Interview Handbook
+@ linked
+v G0_I-ZF0S38 | Reverse Linked List | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/linked-list/ | Linked list cheat sheet | Tech Interview Handbook
+@ recursion
+v IJDJ0kBx2LM | Recursion, full course | freeCodeCamp
+n https://www.techinterviewhandbook.org/algorithms/recursion/ | Recursion cheat sheet | Tech Interview Handbook
+@ treedfs
+v hTM3phVI6YQ | Maximum Depth of Binary Tree, 3 ways | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/tree/ | Tree cheat sheet | Tech Interview Handbook
+@ treebfs
+v 6ZnyEApgFYg | Level Order Traversal | NeetCode
+v s6ATEkipzow | Validate Binary Search Tree | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/tree/ | Tree cheat sheet | Tech Interview Handbook
+@ heap
+v t0Cq6tVNRBA | Heaps | HackerRank
+v YPTqKIgVk-k | Top K Frequent Elements | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/heap/ | Heap cheat sheet | Tech Interview Handbook
+@ graphs
+v tWVWeAqZ0WU | Graph algorithms, full course | freeCodeCamp
+v pV2kpPD66nE | Number of Islands | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/graph/ | Graph cheat sheet | Tech Interview Handbook
+@ topo
+v EgI5nU9etnU | Course Schedule | NeetCode
+n https://usaco.guide/gold/toposort | Topological sort | USACO Guide
+@ backtrack
+v REOH22Xwdkk | Subsets | NeetCode
+n https://www.techinterviewhandbook.org/algorithms/recursion/ | Recursion and backtracking | Tech Interview Handbook
+@ dp
+v oBt53YbR9Kk | Dynamic programming, full course | freeCodeCamp
+n https://usaco.guide/gold/intro-dp | Introduction to DP | USACO Guide
+n https://www.techinterviewhandbook.org/algorithms/dynamic-programming/ | DP cheat sheet | Tech Interview Handbook
+@ greedy
+v oobqoCJlHA0 | Implement a Trie | NeetCode
+v 7ABFKPK2hD4 | LRU Cache | NeetCode
+n https://usaco.guide/bronze/intro-greedy | Greedy algorithms | USACO Guide
+n https://www.techinterviewhandbook.org/algorithms/trie/ | Trie cheat sheet | Tech Interview Handbook
+@ conv
+v KuXjwB4LzSA | But what is a convolution? | 3Blue1Brown
+v HGwBXDKFk9I | Image classification with CNNs | StatQuest
+n https://cs231n.github.io/convolutional-networks/ | Convolutional networks | Stanford CS231n
+@ pooling
+v 8oOgPUO-TBY | Pooling layers | DeepLearningAI
+n https://d2l.ai/chapter_convolutional-neural-networks/pooling.html | Pooling, with code | Dive into Deep Learning
+@ resnet
+v ZILIbUvp5lk | ResNets | DeepLearningAI
+v tNIpEZLv_eg | Normalising activations | DeepLearningAI
+n https://d2l.ai/chapter_convolutional-modern/resnet.html | Residual networks | Dive into Deep Learning
+@ transfer
+v yofjFQddwHE | Transfer learning | DeepLearningAI
+n https://cs231n.github.io/transfer-learning/ | Transfer learning, what to freeze | Stanford CS231n
+@ unet
+v NhdzGfB1q74 | U-Net explained in 10 minutes | rupert ai
+n https://arxiv.org/abs/1505.04597 | The original U-Net paper | arXiv
+@ gradcam
+v lA39JpxTZxM | Grad-CAM with PyTorch | ComputerVisionPro
+n https://arxiv.org/abs/1610.02391 | The original Grad-CAM paper | arXiv
+@ losses
+v NqDBvUPD9jg | Best loss for semantic segmentation? | DigitalSreeni
+n https://arxiv.org/abs/2006.14822 | A survey of segmentation losses | arXiv
+@ detect
+v ag3DLKsl2vk | What is the YOLO algorithm? | codebasics
+n https://d2l.ai/chapter_computer-vision/anchor.html | Anchor boxes, IoU and NMS | Dive into Deep Learning
+@ vit
+v TrdevFK_am4 | An image is worth 16x16 words | Yannic Kilcher
+n https://d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer.html | Vision transformers, with code | Dive into Deep Learning
+@ selfsup
+v APki8LmdJwY | SimCLR explained | Connor Shorten
+v csEgtSh7jV4 | DINOv2 from Meta AI | AI Papers Academy
+n https://lilianweng.github.io/posts/2021-05-31-contrastive/ | Contrastive representation learning | Lilian Weng
+@ generative
+v 9zKuYvjFFS8 | Variational autoencoders | Arxiv Insights
+v 1CIpzeNxIhU | How AI image generators work | Computerphile
+n https://lilianweng.github.io/posts/2021-07-11-diffusion-models/ | What are diffusion models? | Lilian Weng
+@ features
+v ram-jbLJjFg | The SIFT detector | First Principles of Computer Vision
+n https://docs.opencv.org/4.x/da/df5/tutorial_py_sift_intro.html | Introduction to SIFT | OpenCV tutorial
+@ pixels
+v 06OHflWNCOE | Digital images | Computerphile
+v f-5l8Cdcb8k | Pixel processing | First Principles of Computer Vision
+n https://docs.opencv.org/4.x/d1/db7/tutorial_py_histogram_begins.html | Histograms: find, plot, analyse | OpenCV tutorial
+@ filters
+v C_zFhWdM4ic | How blurs and filters work | Computerphile
+v 7FP7ndMEfsc | Non-linear filters: median and bilateral | First Principles of Computer Vision
+n https://docs.opencv.org/4.x/d4/d13/tutorial_py_filtering.html | Smoothing images | OpenCV tutorial
+@ edges
+v uihBwtPIBxM | Finding the edges: Sobel | Computerphile
+v sRFM5IEqR2w | The Canny edge detector | Computerphile
+n https://docs.opencv.org/4.x/da/d22/tutorial_py_canny.html | Canny edge detection | OpenCV tutorial
+@ fourier
+v spUNpyF58BY | But what is the Fourier transform? | 3Blue1Brown
+v YFZsxY_2_l4 | Sampling theory and aliasing | First Principles of Computer Vision
+n https://docs.opencv.org/4.x/de/dbc/tutorial_py_fourier_transform.html | Fourier transform of an image | OpenCV tutorial
+@ contrast
+v XfDkg3z3BCg | CLAHE and thresholding in Python | DigitalSreeni
+v jUUkMaNuHP8 | Otsu's method | Jian Wei Tay
+n https://docs.opencv.org/4.x/d5/daf/tutorial_py_histogram_equalization.html | Histogram equalisation and CLAHE | OpenCV tutorial
+n https://docs.opencv.org/4.x/d9/d61/tutorial_py_morphological_ops.html | Morphology: erode, dilate, open, close | OpenCV tutorial
+@ geometry
+v K2XLXlyPqCA | 2x2 image transformations | First Principles of Computer Vision
+v B8kMB6Hv2eI | 3x3 image transformations | First Principles of Computer Vision
+n https://docs.opencv.org/4.x/da/d6e/tutorial_py_geometric_transformations.html | Geometric transformations | OpenCV tutorial
+@ camera
+v 7LX-19v_9ns | Image formation using lenses | First Principles of Computer Vision
+n https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html | Camera calibration and distortion | OpenCV tutorial
+@ oct
+v 54GkxzVR2yE | How OCT works | Synergy Eye Care
+n https://eyewiki.org/Optical_Coherence_Tomography | Optical coherence tomography | EyeWiki
+@ ct
+v 94h1PSB09fo | How CT scans work: Hounsfield units | Radiology Casebook
+v JLFhG3ddgTU | Filtered back-projection | Professor Sam
+n https://scikit-image.org/docs/stable/auto_examples/transform/plot_radon_transform.html | Radon transform and reconstruction in code | scikit-image
+@ mri
+v jLnuPKhKXVM | MRI physics and spin echo | Johns Hopkins Medicine
+v b1Eh4a1umdw | Ultrasound physics: image generation | Joseph W. Owen, MD
+n https://mriquestions.com/index.html | MRI physics, question by question | MRI Questions
+@ quality
+v ShSaSc34GXY | CT image quality in short | Will C
+v XvKz_H-kv5w | Noise, bias and contrast in medical imaging | Molecular Imaging & Therapy
+n https://scikit-image.org/docs/stable/auto_examples/transform/plot_ssim.html | Structural similarity index in code | scikit-image
+@ dicom
+v To7v7i7eB0A | DICOM in Python | Arbois Code Media
+v M4BrLqICdh0 | From pixels to Hounsfield units | DICOM Code & Cure
+n https://pydicom.github.io/pydicom/stable/tutorials/dataset_basics.html | Reading a DICOM dataset | pydicom tutorial
+@ vessels
+v GMFwBLfq7FU | The Frangi filter | Kixcodes
+v T0BiFBaMLDQ | U-Net for retinal vessels in PyTorch | Idiot Developer
+n https://scikit-image.org/docs/stable/auto_examples/edges/plot_ridge_filter.html | Ridge filters: Frangi, Sato and more | scikit-image
+@ attention
+v eMlx5fFNoYc | Attention, step by step | 3Blue1Brown
+v zxQyTK8quyY | Transformer networks | StatQuest
+n https://jalammar.github.io/illustrated-transformer/ | The Illustrated Transformer | Jay Alammar
+@ tokens
+v viZrOnJclY0 | Word embedding and Word2Vec | StatQuest
+v zduSFxRajkE | Let's build the GPT tokenizer | Andrej Karpathy
+n https://jalammar.github.io/illustrated-word2vec/ | The Illustrated Word2vec | Jay Alammar
+@ lora
+v DhRoTONcyZE | LoRA, explained by its inventor | Edward Hu
+v t509sv5MT0w | LoRA, precision and quantisation | DeepFindr
+n https://arxiv.org/abs/2106.09685 | The original LoRA paper | arXiv
+@ rag
+v T-D1OfcDW1M | What is RAG? | IBM Technology
+n https://huggingface.co/learn/cookbook/en/advanced_rag | Advanced RAG, a full notebook | Hugging Face Cookbook
+@ llmeval
+v 7_LTU0LA374 | RAG evaluation: faithfulness, precision, recall | Logical Lenses
+v Qj3u_kzfJVo | LLM as a judge | Evidently AI
+n https://huggingface.co/learn/cookbook/en/llm_judge | Using an LLM as a judge | Hugging Face Cookbook
+@ agents
+v F8NKVhkZZWI | What are AI agents? | IBM Technology
+n https://lilianweng.github.io/posts/2023-06-23-agent/ | LLM powered autonomous agents | Lilian Weng
+@ track
+v 6ngxBkx05Fs | MLflow tutorial | codebasics
+n https://mlflow.org/docs/latest/ml/tracking/ | Experiment tracking | MLflow docs
+@ serve
+v h5wLuVDr0oc | Deploy a model with FastAPI and Docker | AssemblyAI
+n https://fastapi.tiangolo.com/tutorial/first-steps/ | First steps with FastAPI | FastAPI docs
+@ docker
+v gAkwW2tuIqE | Docker in 7 steps | Fireship
+v bi0cKgmRuiA | Containerise a Python app | Patrick Loeber
+n https://docs.docker.com/build/building/best-practices/ | Best practices for Dockerfiles | Docker docs
+@ ci
+v 9BgIDqAzfuA | Continuous integration for ML | DVCorg
+n https://docs.github.com/en/actions/tutorials/build-and-test-code/python | Build and test Python with Actions | GitHub docs
+@ cloud
+v mxT233EdY5c | What is cloud computing? | Amazon Web Services
+n https://docs.aws.amazon.com/wellarchitected/latest/machine-learning-lens/machine-learning-lens.html | Machine learning lens | AWS docs
+@ drift
+v 0wdCMvU1vCQ | Detecting and exploring data drift | PyData
+n https://d2l.ai/chapter_linear-classification/environment-and-distribution-shift.html | Distribution shift, types and fixes | Dive into Deep Learning
+@ design
+v UBXuOLLQbJk | How to answer ML system design questions | Samia Khalid
+n https://huyenchip.com/machine-learning-systems-design/toc.html | Machine learning systems design booklet | Chip Huyen
+@ screening
+v oOeZ7IgEN4o | TensorFlow in medicine: retinal imaging | Google for Developers
+v wLdW3kSd08k | AI for diabetic retinopathy screening | Duke-NUS
+n https://pubmed.ncbi.nlm.nih.gov/27898976/ | The 2016 retinal screening study (Gulshan et al.) | PubMed
+@ labels
+v 06-AZXmwHjo | From model-centric to data-centric AI | DeepLearningAI
+v fOR_8gkU3UE | The kappa coefficient | Christian Hollmann
+n https://scikit-learn.org/stable/modules/model_evaluation.html#cohen-s-kappa | Cohen's kappa | scikit-learn guide
+@ regulation
+v ifQ2qftPCrM | FDA guidance on AI in medical devices | Greenlight Guru
+n https://www.fda.gov/medical-devices/digital-health-center-excellence/super-intelligence-enabled-medical-devices | AI-enabled medical devices | US FDA
+@ fairness
+v jIXIuYdnyyk | 21 fairness definitions | Arvind Narayanan
+n https://fairlearn.org/main/user_guide/fairness_in_machine_learning.html | Fairness in machine learning | Fairlearn guide
+@ diagstats
+v UzYkpL5xMms | Sensitivity and specificity | Ruth Lilly Medical Library
+v rXFHZOMuYQA | The Bland-Altman plot | Zach's Math Zone
+n https://www.equator-network.org/reporting-guidelines/stard/ | STARD: reporting diagnostic studies | EQUATOR Network

@@ -5,7 +5,7 @@ import { Canvas, Say, useFrames } from './shared'
 
 type P = [number, number]
 const W = 400, H = 320
-const colors = ['#ff8a5c', '#6fa8ff', '#2ebe78', '#ffc61a', '#d98cff']
+const colors = ['#ff8a5c', '#6fa8ff', '#2ebe78', '#7fe3e3', '#d98cff']
 
 const near = (p: P, cs: P[]) => {
   let b = 0, d = Infinity

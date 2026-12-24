@@ -1,33 +1,58 @@
-import { allStops, lines, type Line } from '../content'
-import { dayKey, dueForReview, liveStreak, travelClass, useProgress, type Progress } from '../store'
-import { Board, Stars, Train } from '../ui'
+import { trackLines, tracks, trackStops, type Line, type TrackId } from '../content'
+import { dailyKey, dueForReview, liveStreak, travelClass, useProgress, type Progress } from '../store'
+import { Board, Stars, Train, TrackSwitch } from '../ui'
 
-export function nextStop(p: Progress, line?: Line) {
-  const stops = line ? allStops.filter((s) => s.line === line) : allStops
-  return stops.find((s) => !p.stars[s.stop.id])
+export function nextStop(p: Progress, track: TrackId, line?: Line) {
+  return trackStops(track).find((s) => (!line || s.line === line) && !p.stars[s.stop.id])
 }
 
-export function Home() {
+/** First visit: pick a course. The switch at the top changes it at any time. */
+export function Chooser() {
+  return (
+    <main className="page">
+      <p className="platform-name">Gradient Express</p>
+      <h1 className="lesson-title">What do you want to study?</h1>
+      <p className="lesson-idea">Two separate courses. Take one or both, and switch at any time.</p>
+      <ul className="gates">
+        {tracks.map((t) => (
+          <li key={t.id}>
+            <a className="board" href={`#/${t.id}`}>
+              <b className="board-title">{t.name}</b>
+              <span>{t.about}</span>
+              <span className="board-small">{trackLines(t.id).length} lines, {trackStops(t.id).length} stops</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+
+export function Home({ track }: { track: TrackId }) {
   const p = useProgress()
+  const lines = trackLines(track)
+  const stops = trackStops(track)
   // Continue on the line you used last, otherwise start with the first one.
-  const lastDone = Object.keys(p.stars).at(-1)
-  const lastLine = allStops.find((s) => s.stop.id === lastDone)?.line
-  const next = (lastLine && nextStop(p, lastLine)) ?? nextStop(p) ?? allStops[0]
+  const lastDone = Object.keys(p.stars).findLast((id) => stops.some((s) => s.stop.id === id))
+  const lastLine = stops.find((s) => s.stop.id === lastDone)?.line
+  const next = (lastLine && nextStop(p, track, lastLine)) ?? nextStop(p, track) ?? stops[0]
+  const visited = stops.filter((s) => p.stars[s.stop.id]).length
   const rank = travelClass(p.xp)
-  const due = dueForReview(p).length
-  const daily = p.daily[dayKey()]
+  const due = dueForReview(p, track).length
+  const daily = p.daily[dailyKey(track)]
   const fresh = p.xp === 0
 
   return (
     <main className="page home">
+      <TrackSwitch track={track} />
       <section className="platform" style={{ '--line': next.line.color } as React.CSSProperties}>
         <p className="platform-name">Gradient Express</p>
         <div className="signpost">
-          <Board hindi={next.line.hindi} title={next.stop.title} small={`${next.line.name}, stop ${next.index + 1} of ${next.line.stops.length}`} />
+          <Board title={next.stop.title} small={`${next.line.name}, stop ${next.index + 1} of ${next.line.stops.length}`} />
         </div>
         <div className="track"><Train color={next.line.color} /></div>
         <div className="platform-floor">
-          {fresh && <p className="lead">Learn AI, maths, medical imaging and DSA one short stop at a time. Free, no sign-up.</p>}
+          {fresh && <p className="lead">{tracks.find((t) => t.id === track)!.about}, one short stop at a time.</p>}
           <a className="btn btn-main" href={`#/stop/${next.stop.id}`}>{fresh ? 'Board the train' : 'Continue the journey'}</a>
         </div>
       </section>
@@ -35,15 +60,19 @@ export function Home() {
       <section className="status" aria-label="Your progress">
         <div><b>{rank.name}</b><span>{rank.at ? `${rank.at - p.xp} points to ${rank.next}` : `${p.xp} points`}</span></div>
         <div><b>{liveStreak(p)} {liveStreak(p) === 1 ? 'day' : 'days'}</b><span>in a row</span></div>
-        <div><b>{Object.keys(p.stars).length}/{allStops.length}</b><span>stops visited</span></div>
+        <div><b>{visited}/{stops.length}</b><span>stops visited</span></div>
       </section>
 
       <section className="today">
-        <a href="#/daily" className="today-row">
+        <a href={`#/daily/${track}`} className="today-row">
           <span><b>Tatkal round</b><small>{daily ? `Done today: ${[...daily.marks].filter((m) => m === '1').length} of 5` : '5 questions, 3 minutes, same for everyone today'}</small></span>
           <span className="today-go">{daily ? 'See' : 'Play'}</span>
         </a>
-        <a href="#/revise" className="today-row">
+        <a href={`#/study/${track}`} className="today-row">
+          <span><b>Study material</b><small>Free videos and notes for every topic</small></span>
+          <span className="today-go">Open</span>
+        </a>
+        <a href={`#/revise/${track}`} className="today-row">
           <span><b>Lost luggage</b><small>{due ? `${due} ${due === 1 ? 'question' : 'questions'} you missed, ready to collect` : 'Missed questions come back here'}</small></span>
           <span className="today-go">{due ? 'Collect' : 'Open'}</span>
         </a>
@@ -76,13 +105,12 @@ export function Home() {
 
 export function LinePage({ line }: { line: Line }) {
   const p = useProgress()
-  const next = nextStop(p, line)
+  const next = nextStop(p, line.track, line)
   const best = p.exams[line.id]
   return (
     <main className="page" style={{ '--line': line.color } as React.CSSProperties}>
       <header className="line-head">
-        <a className="line-back" href="#/">All lines</a>
-        <p lang="hi">{line.hindi}</p>
+        <a className="line-back" href={`#/${line.track}`}>All lines</a>
         <h1>{line.name}</h1>
         <p>{line.about}</p>
       </header>
